@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, sev_chip, status_chip %}
+{% block title %}{{ finding.title }} · {{ case.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases/{{ case.id }}">{{ case.title }}</a><span aria-hidden="true">/</span><a href="/cases/{{ case.id }}/findings">Hallazgos</a><span aria-hidden="true">/</span><span>{{ finding.id }}</span></p>
+    <div class="title-row">
+      {{ sev_chip(finding.severity) }}
+      <h1>{{ finding.title }}</h1>
+    </div>
+    <p class="meta-line">Regla <code>{{ finding.rule_id }}@v{{ finding.rule_version }}</code> · hallazgo <code>{{ finding.id }}</code> · {{ finding.events|length }} evento{{ '' if finding.events|length == 1 else 's' }} citado{{ '' if finding.events|length == 1 else 's' }}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/cases/{{ case.id }}/findings">{{ icon("left") }} Volver a hallazgos</a>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <div class="col-main">
+    <section class="sheet" aria-labelledby="explicacion">
+      <div class="sheet-head">
+        <h2 id="explicacion">Lectura del hallazgo</h2>
+        {{ status_chip(finding.status, finding.status_label) }}
+      </div>
+      <div class="sheet-pad prose">
+        <p>{{ finding.explanation }}</p>
+        {% if finding.description %}<p class="muted">{{ finding.description }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="cadena-evidencia">
+      <div class="sheet-head">
+        <h2 id="cadena-evidencia">Evidencia que lo sustenta</h2>
+        <span class="sheet-meta">orden de los eventos citados</span>
+      </div>
+      <div class="sheet-pad">
+        <ol class="chain">
+          {% for ev in finding.events %}
+          <li class="chain-step">
+            <div class="chain-band sev-bg-{{ finding.severity }}">
+              <span class="chain-num" aria-hidden="true">{{ loop.index }}</span>
+              <span class="chain-when">{{ ev.ts_utc|fmt_ts if ev.ts_utc else 'sin fecha' }}</span>
+              <span class="tag">{{ ev.source_kind }}</span>
+              <span class="chain-who">{{ ev.user or 'sistema' }}</span>
+              <span class="chain-act">{{ ev.action or 'sin parsear' }}</span>
+            </div>
+            <div class="chain-body">
+              {% if ev.target %}<p class="chain-target">{{ ev.target }}</p>{% endif %}
+              <pre class="log-pre">{{ ev.raw }}</pre>
+              <div class="chain-prov">
+                <span><strong>Evidencia:</strong> {{ ev.evidence_filename or ev.evidence_id }} <code>{{ ev.evidence_id }}</code></span>
+                <span><strong>Línea:</strong> {{ ev.line_no }} · <strong>offset:</strong> {{ ev.byte_offset }} bytes</span>
+                <span class="hash-line"><strong>sha256 línea:</strong> <code>{{ ev.line_sha256 }}</code></span>
+              </div>
+              {% if ev.line_refs|length > 1 %}
+              <details class="ref-details">
+                <summary>{{ ev.line_refs|length }} líneas agrupadas en este evento</summary>
+                <ul class="ref-list">
+                  {% for r in ev.line_refs %}
+                  <li><span>línea {{ r.line_no }} · offset {{ r.offset }}</span><code>{{ r.sha256 }}</code></li>
+                  {% endfor %}
+                </ul>
+              </details>
+              {% endif %}
+              <a class="sheet-link" href="/cases/{{ case.id }}/events?evidence={{ ev.evidence_id }}&line={{ ev.line_no }}">Abrir en el explorador de eventos</a>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </section>
+
+    <section class="sheet" id="notas" aria-labelledby="notas-titulo">
+      <div class="sheet-head">
+        <h2 id="notas-titulo">Notas del analista</h2>
+        <span class="sheet-meta">{{ finding.notes|length }} nota{{ '' if finding.notes|length == 1 else 's' }}</span>
+      </div>
+      <div class="sheet-pad">
+        {% if finding.notes %}
+        <ol class="note-list">
+          {% for note in finding.notes %}
+          <li class="note-item">
+            <div class="note-meta"><strong>{{ note.actor }}</strong><span>{{ note.ts|fmt_ts }}</span><span class="mono-muted">ledger #{{ note.ledger_seq }}</span></div>
+            <p>{{ note.body }}</p>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="muted">Todavía no hay notas para este hallazgo.</p>
+        {% endif %}
+        {% if can_edit %}
+        <form method="post" action="/cases/{{ case.id }}/findings/{{ finding.id }}/notes" class="form-stack note-form">
+          <label class="field">
+            <span>Añadir nota <small>queda en el ledger, no se puede editar</small></span>
+            <textarea name="body" rows="3" maxlength="4000" required placeholder="Qué comprobaste, con quién, qué conclusión tienes…"></textarea>
+          </label>
+          <button class="btn btn-primary" type="submit">{{ icon("note") }} Registrar nota</button>
+        </form>
+        {% else %}
+        <div class="callout callout-info">Tu rol es de solo lectura; no puedes añadir notas ni cambiar el triage.</div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="col-side">
+    <section class="sheet" aria-labelledby="triage-titulo">
+      <div class="sheet-head"><h2 id="triage-titulo">Triage</h2></div>
+      <div class="sheet-pad">
+        {% if can_edit %}
+        <form method="post" action="/cases/{{ case.id }}/findings/{{ finding.id }}/triage" class="form-stack">
+          <label class="field">
+            <span>Estado del hallazgo</span>
+            <select name="status">
+              {% for s in TRIAGE_STATUSES %}
+              <option value="{{ s }}" {{ 'selected' if finding.status == s }}>{{ TRIAGE_LABELS[s] }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit">Guardar estado</button>
+        </form>
+        {% else %}
+        <p>Estado actual: {{ status_chip(finding.status, finding.status_label) }}</p>
+        {% endif %}
+        {% if finding.updated_at %}
+        <p class="meta-line">Actualizado {{ finding.updated_at|fmt_ts }} por {{ finding.updated_by }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="ficha-titulo">
+      <div class="sheet-head"><h2 id="ficha-titulo">Ficha determinista</h2></div>
+      <div class="sheet-pad">
+        <dl class="meta-grid">
+          <div><dt>Regla</dt><dd><code>{{ finding.rule_id }}</code></dd></div>
+          <div><dt>Versión</dt><dd>v{{ finding.rule_version }}</dd></div>
+          <div><dt>Severidad</dt><dd>{{ SEVERITY_LABELS.get(finding.severity, finding.severity) }}</dd></div>
+          <div><dt>Evidencias</dt><dd>{% for eid in finding.evidence_ids %}<code>{{ eid }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
+          <div><dt>Primer evento</dt><dd>{{ finding.first_ts|fmt_ts }}</dd></div>
+        </dl>
+        <p class="hint">Este hallazgo se recalcula desde los eventos y la versión de la regla; su ID es estable mientras coincidan los mismos eventos.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

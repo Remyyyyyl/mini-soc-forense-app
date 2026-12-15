@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, sev_chip %}
+{% block title %}Casos · Mini-SOC Forense{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Casos</h1>
+    <p class="lede">Cada caso es un expediente con su propia evidencia inmutable, ledger de custodia e índice reconstruible.</p>
+  </div>
+</header>
+
+<div class="cases-layout">
+  <section class="sheet" aria-labelledby="lista-casos">
+    <div class="sheet-head">
+      <h2 id="lista-casos">Registro de casos</h2>
+      <span class="sheet-meta">{{ cases|length }} caso{{ '' if cases|length == 1 else 's' }}</span>
+    </div>
+    {% if cases %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Caso</th>
+            <th class="num">Evid.</th>
+            <th class="num">Eventos</th>
+            <th>Hallazgos</th>
+            <th>Creado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in cases %}
+          <tr>
+            <td>
+              <a class="case-link" href="/cases/{{ c.case_id }}">{{ c.title }}</a>
+              <span class="mono-muted">{{ c.case_id }}</span>
+            </td>
+            <td class="num">{{ c.evidence_count }}</td>
+            <td class="num">{{ c.event_count }}</td>
+            <td>
+              {% if c.finding_count %}
+              <span class="count-pair"><span class="dot dot-critical"></span>{{ c.critical_count }} <span class="dot dot-high"></span>{{ c.high_count }} <span class="muted">/ {{ c.finding_count }}</span></span>
+              {% else %}
+              <span class="muted">Sin hallazgos</span>
+              {% endif %}
+            </td>
+            <td class="nowrap muted">{{ c.created_at|fmt_ts }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      {{ icon("cases", "icon icon-lg") }}
+      <h3>No hay casos todavía</h3>
+      <p>Crea el primero para ingerir logs, verificar su integridad y ejecutar las reglas deterministas.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="sheet sheet-accent" aria-labelledby="nuevo-caso">
+    <div class="sheet-head">
+      <h2 id="nuevo-caso">Nuevo caso</h2>
+    </div>
+    {% if can_create %}
+    <form method="post" action="/cases" class="form-stack sheet-pad">
+      <label class="field">
+        <span>Título</span>
+        <input type="text" name="title" maxlength="140" required placeholder="Incidente en web01 — noviembre">
+      </label>
+      <label class="field">
+        <span>Descripción <small>opcional</small></span>
+        <textarea name="description" rows="4" maxlength="2000" placeholder="Alcance, origen de los logs, hipótesis inicial…"></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">{{ icon("plus") }} Crear caso</button>
+      <p class="hint">El caso nace con una entrada <code>CASE_CREATED</code> en su ledger append-only.</p>
+    </form>
+    {% else %}
+    <div class="sheet-pad">
+      <div class="callout callout-info">Tu rol es de solo lectura. Un analista o administrador puede crear casos.</div>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

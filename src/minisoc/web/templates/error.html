@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ code }} · Mini-SOC Forense{% endblock %}
+{% block content %}
+<section class="sheet error-sheet">
+  <div class="sheet-pad">
+    <span class="error-code">{{ code }}</span>
+    <h1>{{ title }}</h1>
+    <p class="lede">{{ message }}</p>
+    <a class="btn btn-primary" href="/cases">{{ icon("left") }} Volver a casos</a>
+  </div>
+</section>
+{% endblock %}
+{% block guest %}
+<section class="sheet error-sheet">
+  <div class="sheet-pad">
+    <span class="error-code">{{ code }}</span>
+    <h1>{{ title }}</h1>
+    <p class="lede">{{ message }}</p>
+    <a class="btn btn-primary" href="/login">Ir al inicio de sesión</a>
+  </div>
+</section>
+{% endblock %}

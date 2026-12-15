@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Eventos · {{ case.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases/{{ case.id }}">{{ case.title }}</a><span aria-hidden="true">/</span><span>Eventos</span></p>
+    <h1>Eventos normalizados</h1>
+    <p class="lede">Cada evento conserva su línea cruda, número de línea, offset en bytes y sha256. Las líneas no reconocidas también se guardan.</p>
+  </div>
+</header>
+
+<form class="sheet filter-bar" method="get" action="/cases/{{ case.id }}/events"
+      hx-get="/cases/{{ case.id }}/events" hx-target="#events-results" hx-select="#events-results"
+      hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change">
+  <div class="filter-search">
+    <label class="field">
+      <span>Buscar texto</span>
+      <span class="input-icon">{{ icon("search") }}<input type="search" name="q" value="{{ filters.q }}" placeholder="usuario, comando, ruta, IP…"
+        hx-get="/cases/{{ case.id }}/events" hx-trigger="input changed delay:400ms" hx-target="#events-results"
+        hx-select="#events-results" hx-swap="outerHTML" hx-push-url="true" hx-include="closest form"></span>
+    </label>
+  </div>
+  <label class="field">
+    <span>Usuario</span>
+    <select name="user">
+      <option value="">Todos</option>
+      {% for u in filter_values.users %}<option value="{{ u }}" {{ 'selected' if filters.user == u }}>{{ u }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="field">
+    <span>Fuente</span>
+    <select name="source">
+      <option value="">Todas</option>
+      {% for s in filter_values.sources %}<option value="{{ s }}" {{ 'selected' if filters.source == s }}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="field">
+    <span>Acción</span>
+    <select name="action">
+      <option value="">Todas</option>
+      {% for a in filter_values.actions %}<option value="{{ a }}" {{ 'selected' if filters.action == a }}>{{ a }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="field">
+    <span>Evidencia</span>
+    <select name="evidence">
+      <option value="">Todas</option>
+      {% for ev in evidence %}<option value="{{ ev.evidence_id }}" {{ 'selected' if filters.evidence == ev.evidence_id }}>{{ ev.filename }} ({{ ev.evidence_id }})</option>{% endfor %}
+    </select>
+  </label>
+  <div class="filter-actions">
+    <button class="btn btn-secondary" type="submit">Filtrar</button>
+    <a class="btn btn-ghost" href="/cases/{{ case.id }}/events">Limpiar</a>
+  </div>
+</form>
+
+<div id="events-results" class="events-results">
+  <div class="results-head">
+    <p><strong>{{ result.total }}</strong> evento{{ '' if result.total == 1 else 's' }}{% if filters.line %} · solo línea {{ filters.line }} de {{ filters.evidence }}{% endif %}{% if result.total > result.limit %} · página {{ page }} de {{ total_pages }}{% endif %}</p>
+    {% if filters.line or filters.evidence %}
+    <a class="sheet-link" href="/cases/{{ case.id }}/events{% if filters.q or filters.user or filters.source or filters.action %}?{% if filters.q %}q={{ filters.q|urlencode }}{% endif %}{% if filters.user %}{% if filters.q %}&{% endif %}user={{ filters.user|urlencode }}{% endif %}{% if filters.source %}{% if filters.q or filters.user %}&{% endif %}source={{ filters.source|urlencode }}{% endif %}{% if filters.action %}{% if filters.q or filters.user or filters.source %}&{% endif %}action={{ filters.action|urlencode }}{% endif %}{% endif %}">Quitar filtro de línea/evidencia</a>
+    {% endif %}
+  </div>
+  {% if result.events %}
+  <div class="event-list">
+    {% for ev in result.events %}
+    <details class="event-card" id="ev-{{ ev.evidence_id }}-{{ ev.line_no }}" {{ 'open' if filters.line }}>
+      <summary class="event-summary">
+        <span class="event-time" title="{{ ev.ts_utc|fmt_ts if ev.ts_utc else 'sin fecha' }}">{{ ev.ts_utc|fmt_short_ts if ev.ts_utc else '—' }}</span>
+        <span class="event-source"><span class="tag">{{ ev.source_kind }}</span></span>
+        <span class="event-user">{{ ev.user or 'sistema' }}</span>
+        <span class="event-action">{{ ev.action or 'sin parsear' }}{% if not ev.parsed %} <span class="tag tag-warn">crudo</span>{% endif %}</span>
+        <span class="event-target">{{ ev.target or '' }}</span>
+        <span class="event-ref">{{ ev.evidence_id }}:{{ ev.line_no }}</span>
+      </summary>
+      <div class="event-body">
+        <div class="event-raw">
+          <h3>Línea original</h3>
+          <pre class="log-pre">{{ ev.raw }}</pre>
+        </div>
+        <div class="event-meta">
+          <h3>Procedencia</h3>
+          <dl class="meta-grid">
+            <div><dt>Evidencia</dt><dd><code>{{ ev.evidence_id }}</code></dd></div>
+            <div><dt>Línea</dt><dd>{{ ev.line_no }}</dd></div>
+            <div><dt>Offset</dt><dd>{{ ev.byte_offset }} bytes</dd></div>
+            <div><dt>Parser</dt><dd>{{ ev.parser }}</dd></div>
+            {% if ev.ts_utc %}<div><dt>Timestamp UTC</dt><dd>{{ ev.ts_utc|fmt_ts }}</dd></div>{% endif %}
+            {% if ev.ts_raw and ev.ts_raw != ev.ts_utc %}<div><dt>Timestamp original</dt><dd><code>{{ ev.ts_raw }}</code></dd></div>{% endif %}
+            {% if ev.host %}<div><dt>Host</dt><dd>{{ ev.host }}</dd></div>{% endif %}
+            {% if ev.status %}<div><dt>Estado</dt><dd>{{ ev.status }}</dd></div>{% endif %}
+          </dl>
+          {% if ev.line_refs|length > 1 %}
+          <h3>Líneas agrupadas</h3>
+          <ul class="ref-list">
+            {% for r in ev.line_refs %}
+            <li><span>línea {{ r.line_no }} · offset {{ r.offset }}</span><code>{{ r.sha256[:20] }}…</code></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          <p class="hash-line">sha256 de la línea: <code>{{ ev.line_sha256 }}</code></p>
+          {% if ev.parse_error %}<div class="callout callout-warn">{{ ev.parse_error }}</div>{% endif %}
+          <h3>Campos extraídos</h3>
+          <pre class="json-pre">{{ ev.attrs|tojson(indent=2) }}</pre>
+          <a class="sheet-link" href="/cases/{{ case.id }}/events?evidence={{ ev.evidence_id }}&line={{ ev.line_no }}">Ver solo esta línea</a>
+        </div>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  <nav class="pager" aria-label="Paginación de eventos">
+    {% if prev_url %}<a class="btn btn-secondary" href="{{ prev_url }}">{{ icon("left") }} Anteriores</a>{% else %}<span></span>{% endif %}
+    <span class="muted">Página {{ page }} de {{ total_pages }}</span>
+    {% if next_url %}<a class="btn btn-secondary" href="{{ next_url }}">Siguientes {{ icon("right") }}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% else %}
+  <div class="empty">
+    {{ icon("search", "icon icon-lg") }}
+    <h3>Sin resultados</h3>
+    <p>Ningún evento coincide con los filtros actuales. Prueba con menos términos o limpia los filtros.</p>
+    <a class="btn btn-secondary" href="/cases/{{ case.id }}/events">Limpiar filtros</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

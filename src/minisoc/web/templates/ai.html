@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Copiloto IA · {{ case.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases/{{ case.id }}">{{ case.title }}</a><span aria-hidden="true">/</span><span>Copiloto IA</span></p>
+    <h1>Copiloto IA local</h1>
+    <p class="lede">Redacta borradores y responde preguntas sobre el expediente. No crea hallazgos, no modifica notas y no escribe en el ledger de custodia: cada cita se valida contra eventos y hallazgos reales.</p>
+  </div>
+  <div class="head-actions">
+    <span class="state {{ 'state-ok' if ai.available else 'state-warn' }}">{{ icon("ai") }} {{ 'modelo disponible' if ai.available else 'no disponible' }}</span>
+  </div>
+</header>
+
+<div class="ai-grid">
+  <div class="col-main">
+    <section class="sheet" aria-labelledby="tareas-ia">
+      <div class="sheet-head">
+        <h2 id="tareas-ia">Consultar al copiloto</h2>
+        <span class="sheet-meta">{{ ai.model }}</span>
+      </div>
+      {% if not ai.enabled %}
+      <div class="sheet-pad"><div class="callout callout-info">El copiloto está desactivado por configuración (<code>MINISOC_AI_ENABLED=0</code>). El resto de la aplicación funciona con normalidad.</div></div>
+      {% elif not ai.available %}
+      <div class="sheet-pad">
+        <div class="callout callout-warn">
+          <strong>Sin conexión con el modelo local.</strong> {{ ai.detail }}. Comprueba que el servidor compatible con OpenAI esté escuchando en <code>{{ ai.base_url }}</code> y que el modelo <code>{{ ai.model }}</code> esté descargado.
+        </div>
+      </div>
+      {% endif %}
+      {% if can_edit %}
+      <div class="ai-tasks sheet-pad">
+        <form class="ai-task" hx-post="/cases/{{ case.id }}/ai/summary" hx-target="#ai-output" hx-swap="innerHTML" hx-indicator="#ai-spinner">
+          <div>
+            <h3>Resumen ejecutivo del caso</h3>
+            <p>Borrador de 3–5 frases con hallazgos destacados y citas a la evidencia.</p>
+          </div>
+          <button class="btn btn-primary" type="submit" {{ 'disabled' if not ai.enabled }}>Generar resumen</button>
+        </form>
+        <form class="ai-task" hx-post="/cases/{{ case.id }}/ai/next" hx-target="#ai-output" hx-swap="innerHTML" hx-indicator="#ai-spinner">
+          <div>
+            <h3>Próximos pasos de investigación</h3>
+            <p>Checklist de comprobaciones sugeridas, cada una con su justificación y cita.</p>
+          </div>
+          <button class="btn btn-secondary" type="submit" {{ 'disabled' if not ai.enabled }}>Sugerir pasos</button>
+        </form>
+        <form class="ai-task ai-task-question" hx-post="/cases/{{ case.id }}/ai/ask" hx-target="#ai-output" hx-swap="innerHTML" hx-indicator="#ai-spinner">
+          <label class="field">
+            <span>Preguntar al caso</span>
+            <textarea name="question" rows="2" maxlength="1000" required placeholder="¿Qué hizo alice entre las 10:20 y las 10:30?"></textarea>
+          </label>
+          <div class="ai-task-foot">
+            <p>La recuperación previa filtra eventos y hallazgos por texto; el modelo solo ve ese contexto acotado.</p>
+            <button class="btn btn-primary" type="submit" {{ 'disabled' if not ai.enabled }}>Preguntar</button>
+          </div>
+        </form>
+      </div>
+      {% else %}
+      <div class="sheet-pad"><div class="callout callout-info">Tu rol es de solo lectura; puedes ver la salida del copiloto pero no lanzar consultas.</div></div>
+      {% endif %}
+    </section>
+
+    <div id="ai-spinner" class="htmx-indicator ai-loading" role="status">
+      <span class="spinner" aria-hidden="true"></span> Consultando al modelo local…
+    </div>
+    <div id="ai-output" aria-live="polite" class="ai-output">
+      {% if ai_record or ai_error %}
+        {% include "_ai_result.html" %}
+      {% else %}
+      <div class="empty empty-sm">
+        {{ icon("ai", "icon icon-lg") }}
+        <p>Elige una tarea o escribe una pregunta. La salida aparecerá aquí marcada como borrador.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="col-side">
+    <section class="sheet" aria-labelledby="estado-ia">
+      <div class="sheet-head"><h2 id="estado-ia">Proveedor local</h2></div>
+      <div class="sheet-pad">
+        <dl class="meta-grid">
+          <div><dt>Estado</dt><dd>{{ 'Disponible' if ai.available else ('Desactivado' if not ai.enabled else 'Sin conexión') }}</dd></div>
+          <div><dt>Modelo</dt><dd><code>{{ ai.model }}</code></dd></div>
+          <div><dt>Endpoint</dt><dd><code>{{ ai.base_url }}</code></dd></div>
+        </dl>
+        <p class="hint">La salida es un borrador de apoyo: no es evidencia ni veredicto. Las citas inexistentes se descartan y las afirmaciones sin cita se marcan.</p>
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="historial-ia">
+      <div class="sheet-head"><h2 id="historial-ia">Ejecuciones recientes</h2></div>
+      {% set kind_labels = {'summary': 'Resumen', 'ask': 'Pregunta', 'next_steps': 'Próximos pasos'} %}
+      {% if runs %}
+      <ol class="run-list">
+        {% for run in runs %}
+        <li class="run-item">
+          <div class="run-head">
+            <strong>{{ kind_labels.get(run.kind, run.kind) }}</strong>
+            <span class="state {{ 'state-ok' if run.ok else 'state-fail' }}">{{ 'ok' if run.ok else 'error' }}</span>
+          </div>
+          <span class="meta-line">{{ run.ts|fmt_ts }} · {{ run.actor }} · {{ run.model }} · {{ run.duration_ms }} ms</span>
+          {% if run.question %}<p class="run-question">“{{ run.question }}”</p>{% endif %}
+          {% if not run.ok %}<p class="run-error">{{ run.error }}</p>{% endif %}
+          {% if run.ok %}
+          <details class="run-details">
+            <summary>Ver borrador</summary>
+            {% set ai_record = run %}
+            {% set ai_error = None %}
+            <div class="run-draft">{% include "_ai_result.html" %}</div>
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="empty empty-sm"><p>Aún no hay consultas al copiloto en este caso.</p></div>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

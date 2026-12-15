@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, sev_chip, status_chip %}
+{% block title %}{{ case.title }} · Mini-SOC Forense{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases">Casos</a><span aria-hidden="true">/</span><span>{{ case.id }}</span></p>
+    <h1>{{ case.title }}</h1>
+    {% if case.description %}<p class="lede">{{ case.description }}</p>{% endif %}
+    <p class="meta-line">Creado {{ case.created_at|fmt_ts }} por {{ case.created_by }}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/cases/{{ case.id }}/reports">{{ icon("report") }} Informe</a>
+    {% if can_edit %}
+    <form method="post" action="/cases/{{ case.id }}/verify">
+      <input type="hidden" name="next" value="/cases/{{ case.id }}">
+      <button class="btn btn-primary" type="submit">{{ icon("verify") }} Verificar integridad</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+
+<div class="seal {{ 'seal-ok' if verification.ok else 'seal-fail' }}" role="status">
+  <span class="seal-icon">{{ icon("verify") }}</span>
+  <div class="seal-body">
+    <strong>{{ 'Integridad verificada' if verification.ok else 'Verificación de integridad FALLIDA' }}</strong>
+    <span>
+      {{ verification.evidence|length }} evidencia{{ '' if verification.evidence|length == 1 else 's' }} ·
+      ledger con {{ verification.ledger.entries }} entradas ·
+      cabeza <code>{{ (verification.ledger.head_hash or '—')[:16] }}…</code>
+      {% if not verification.ok %} · {{ verification.errors|length }} error{{ '' if verification.errors|length == 1 else 'es' }}{% endif %}
+    </span>
+    {% if not verification.ok %}
+    <ul class="seal-errors">
+      {% for e in verification.errors[:3] %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  <a class="seal-link" href="/cases/{{ case.id }}/evidence">Ver evidencia</a>
+</div>
+
+{% if not evidence %}
+<section class="sheet empty-upload">
+  <div class="empty-upload-copy">
+    {{ icon("upload", "icon icon-lg") }}
+    <h2>El expediente aún no tiene evidencia</h2>
+    <p>Sube un log de <code>auth.log</code>, <code>sudo.log</code>, <code>audit.log</code>, <code>syslog</code> o <code>journald</code> JSON. Se guardará por sha256, se normalizará por línea y se evaluarán las reglas al instante.</p>
+    {% if can_edit %}
+    <form method="post" action="/cases/{{ case.id }}/evidence" enctype="multipart/form-data" class="form-stack upload-form">
+      <label class="field">
+        <span>Archivo de log</span>
+        <input type="file" name="file" required>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Tipo de fuente</span>
+          <select name="source_kind">
+            <option value="auto">Detectar por nombre</option>
+            {% for k in SOURCE_KINDS %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Notas <small>opcional</small></span>
+          <input type="text" name="notes" maxlength="2000" placeholder="Origen del archivo, host, ventana…">
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit">{{ icon("upload") }} Ingerir evidencia</button>
+    </form>
+    <p class="hint">También desde CLI: <code>minisoc ingest {{ case.id }} ruta/al/log</code></p>
+    {% else %}
+    <p class="muted">Tu rol es de solo lectura.</p>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+<div class="overview-grid">
+  <div class="col-main">
+    <section class="sheet" aria-labelledby="perfil-titulo">
+      <div class="sheet-head">
+        <h2 id="perfil-titulo">Perfil estratigráfico del caso</h2>
+        <span class="sheet-meta">{{ stats.event_count }} eventos · {{ stats.finding_count }} hallazgos</span>
+      </div>
+      <div class="sheet-pad">
+        {% if strata %}
+        <figure class="strata-figure">
+          <svg class="strata-svg" viewBox="0 0 720 132" preserveAspectRatio="none" role="img"
+               aria-label="Perfil de {{ strata.total }} eventos en {{ strata.bins }} tramos, coloreados por la severidad máxima del hallazgo que los cita.">
+            {% for r in strata.rects %}
+            <rect class="{{ r.cls }}" x="{{ r.x }}" y="{{ r.y }}" width="{{ r.w }}" height="{{ r.h }}"><title>{{ r.title }}</title></rect>
+            {% endfor %}
+          </svg>
+          <div class="strata-axis">
+            <span>{{ strata.first_ts|fmt_ts if strata.first_ts else 'Sin fecha' }}</span>
+            <span class="strata-axis-mid">orden de ingesta · cada columna es un tramo de eventos</span>
+            <span>{{ strata.last_ts|fmt_ts if strata.last_ts else 'Sin fecha' }}</span>
+          </div>
+          <figcaption class="strata-caption">
+            <p>El color de cada capa es la severidad máxima del hallazgo que cita ese evento; el gris indica eventos sin hallazgo asociado. La altura es proporcional a la densidad de eventos del tramo.</p>
+            <ul class="strata-legend" aria-label="Leyenda de severidad">
+              <li><span class="swatch stratum-critical"></span>Crítico <strong>{{ strata.counts.critical }}</strong></li>
+              <li><span class="swatch stratum-high"></span>Alto <strong>{{ strata.counts.high }}</strong></li>
+              <li><span class="swatch stratum-medium"></span>Medio <strong>{{ strata.counts.medium }}</strong></li>
+              <li><span class="swatch stratum-low"></span>Bajo <strong>{{ strata.counts.low }}</strong></li>
+              <li><span class="swatch stratum-neutral"></span>Sin hallazgo <strong>{{ strata.counts.neutral }}</strong></li>
+            </ul>
+          </figcaption>
+        </figure>
+        {% endif %}
+        <dl class="facts">
+          <div><dt>Evidencias</dt><dd>{{ stats.evidence_count }}</dd></div>
+          <div><dt>Eventos</dt><dd>{{ stats.event_count }}</dd></div>
+          <div><dt>Hallazgos</dt><dd>{{ stats.finding_count }}</dd></div>
+          <div><dt>Sin parsear</dt><dd>{{ stats.unparsed_count }}</dd></div>
+          <div><dt>Notas</dt><dd>{{ stats.note_count }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="evidencia-titulo">
+      <div class="sheet-head">
+        <h2 id="evidencia-titulo">Evidencia preservada</h2>
+        <a class="sheet-link" href="/cases/{{ case.id }}/evidence">Gestionar evidencia</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Archivo</th><th>Fuente</th><th class="num">Tamaño</th><th class="num">Eventos</th><th>Integridad</th></tr></thead>
+          <tbody>
+            {% for ev in evidence %}
+            <tr>
+              <td>
+                <strong>{{ ev.filename }}</strong>
+                <span class="mono-muted">{{ ev.evidence_id }} · {{ ev.sha256[:16] }}…</span>
+              </td>
+              <td><span class="tag">{{ ev.source_kind }}</span></td>
+              <td class="num">{{ ev.size|human_size }}</td>
+              <td class="num">{{ ev.event_count }}{% if ev.unparsed_count %} <span class="muted">({{ ev.unparsed_count }} sin parsear)</span>{% endif %}</td>
+              <td>
+                {% set vi = verification.evidence|selectattr('evidence_id', 'equalto', ev.evidence_id)|list %}
+                {% if vi and vi[0].ok %}<span class="state state-ok">{{ icon("check") }} verificada</span>
+                {% else %}<span class="state state-fail">{{ icon("alert") }} revisar</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-side">
+    <section class="sheet" aria-labelledby="hallazgos-titulo">
+      <div class="sheet-head">
+        <h2 id="hallazgos-titulo">Hallazgos prioritarios</h2>
+        <a class="sheet-link" href="/cases/{{ case.id }}/findings">Todos ({{ stats.finding_count }})</a>
+      </div>
+      {% if findings %}
+      <ol class="finding-list">
+        {% for f in findings %}
+        <li>
+          <a href="/cases/{{ case.id }}/findings/{{ f.id }}" class="finding-item">
+            <span class="finding-item-top">
+              {{ sev_chip(f.severity) }}
+              {{ status_chip(f.status, f.status_label) }}
+            </span>
+            <strong>{{ f.title }}</strong>
+            <span class="finding-item-meta">{{ f.rule_id }}@v{{ f.rule_version }} · {{ f.event_ids|length }} evento{{ '' if f.event_ids|length == 1 else 's' }}{% if f.first_ts %} · {{ f.first_ts|fmt_short_ts }}{% endif %}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="empty empty-sm">
+        {{ icon("check") }}
+        <p>Sin hallazgos con el paquete de reglas actual.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="sheet" aria-labelledby="actividad-titulo">
+      <div class="sheet-head">
+        <h2 id="actividad-titulo">Actividad reciente</h2>
+        <a class="sheet-link" href="/cases/{{ case.id }}/events">Explorar eventos</a>
+      </div>
+      <ol class="timeline-list">
+        {% for ev in timeline[:6] %}
+        <li>
+          <a href="/cases/{{ case.id }}/events?evidence={{ ev.evidence_id }}&line={{ ev.line_no }}" class="timeline-item">
+            <span class="timeline-ts" title="{{ ev.ts_utc|fmt_ts if ev.ts_utc else 'sin fecha' }}">{{ ev.ts_utc|fmt_short_ts if ev.ts_utc else 'sin fecha' }}</span>
+            <span class="timeline-main">
+              <strong>{{ ev.user or 'sistema' }}</strong> · {{ ev.action or 'sin parsear' }}
+              {% if ev.target %}<span class="timeline-target">{{ ev.target }}</span>{% endif %}
+            </span>
+            <span class="tag">{{ ev.source_kind }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+{% from "_macros.html" import icon, citation %}
+{% if ai_error %}
+<div class="callout callout-error" role="alert">
+  <strong>El copiloto no pudo completar la tarea.</strong> {{ ai_error }}
+  <p class="hint">La ejecución fallida quedó registrada en el historial del caso.</p>
+</div>
+{% elif ai_record and ai_record.ok %}
+{% set result = ai_record.result %}
+<article class="ai-draft" aria-label="Borrador del copiloto IA">
+  <header class="ai-draft-head">
+    <span class="draft-flag">Borrador IA</span>
+    <span class="muted">{{ ai_record.model }} · {{ ai_record.duration_ms }} ms · contexto: {{ ai_record.context_counts.findings }} hallazgos / {{ ai_record.context_counts.events }} eventos</span>
+  </header>
+
+  {% if ai_record.kind == 'summary' %}
+  <p class="ai-summary">{{ result.summary }}</p>
+  {% if result.highlights %}
+  <ul class="ai-claims">
+    {% for item in result.highlights %}
+    <li>
+      <span class="claim-text">{{ item.claim }}</span>
+      <span class="claim-cites">
+        {% for c in item.resolved_citations %}{{ citation(c) }}{% endfor %}
+        {% if item.unbacked %}<span class="unbacked">Sin cita válida</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if result.uncertainties %}
+  <div class="ai-uncertainties">
+    <h4>Vacíos y limitaciones señaladas</h4>
+    <ul>{% for u in result.uncertainties %}<li>{{ u }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% elif ai_record.kind == 'ask' %}
+  {% if result.insufficient_evidence %}<div class="callout callout-warn">El modelo considera que la evidencia recuperada no alcanza para responder.</div>{% endif %}
+  <p class="ai-summary">{{ result.answer }}</p>
+  <p class="claim-cites">
+    {% for c in result.resolved_citations %}{{ citation(c) }}{% endfor %}
+    {% if result.unbacked %}<span class="unbacked">Respuesta sin cita válida</span>{% endif %}
+  </p>
+  {% if result.follow_up %}
+  <div class="ai-uncertainties">
+    <h4>Seguimientos sugeridos</h4>
+    <ul>{% for q in result.follow_up %}<li>{{ q }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% elif ai_record.kind == 'next_steps' %}
+  <ol class="ai-steps">
+    {% for step in result.steps %}
+    <li>
+      <strong>{{ step.action }}</strong>
+      {% if step.rationale %}<p>{{ step.rationale }}</p>{% endif %}
+      <span class="claim-cites">
+        {% for c in step.resolved_citations %}{{ citation(c) }}{% endfor %}
+        {% if step.unbacked %}<span class="unbacked">Sin cita válida</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if ai_record.invalid_citations %}
+  <div class="callout callout-warn">
+    Se descartaron {{ ai_record.invalid_citations|length }} cita{{ '' if ai_record.invalid_citations|length == 1 else 's' }} inexistente{{ '' if ai_record.invalid_citations|length == 1 else 's' }}:
+    {% for ref in ai_record.invalid_citations %}<code>{{ ref }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <footer class="ai-draft-foot">
+    <span>run <code>{{ ai_record.id }}</code></span>
+    <span>prompt v{{ ai_record.prompt_version }} · <code>{{ ai_record.prompt_sha256[:12] }}…</code></span>
+    <span>contexto <code>{{ ai_record.context_hash[:12] }}…</code></span>
+  </footer>
+</article>
+{% endif %}

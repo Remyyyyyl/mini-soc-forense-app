@@ -490,7 +490,7 @@ def ai_status(settings: Settings) -> dict[str, Any]:
             "detail": "El copiloto IA está desactivado en la configuración",
         }
     provider = OpenAICompatibleProvider(
-        settings.ai_base_url, settings.ai_model, timeout=min(settings.ai_timeout, 5.0)
+        settings.ai_base_url, settings.ai_model, timeout=min(settings.ai_timeout, 2.0)
     )
     available = provider.health()
     return {

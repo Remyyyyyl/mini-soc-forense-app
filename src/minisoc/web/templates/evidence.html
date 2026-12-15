@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Evidencia · {{ case.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases/{{ case.id }}">{{ case.title }}</a><span aria-hidden="true">/</span><span>Evidencia</span></p>
+    <h1>Evidencia</h1>
+    <p class="lede">Los archivos originales viven como blobs de solo lectura identificados por su sha256. Cada ingesta queda en el ledger con su hash encadenado.</p>
+  </div>
+  <div class="head-actions">
+    {% if can_edit %}
+    <form method="post" action="/cases/{{ case.id }}/verify">
+      <input type="hidden" name="next" value="/cases/{{ case.id }}/evidence">
+      <button class="btn btn-primary" type="submit">{{ icon("verify") }} Verificar todo</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+
+<div class="seal {{ 'seal-ok' if verification.ok else 'seal-fail' }}" role="status">
+  <span class="seal-icon">{{ icon("verify") }}</span>
+  <div class="seal-body">
+    <strong>{{ 'Integridad verificada' if verification.ok else 'Verificación de integridad FALLIDA' }}</strong>
+    <span>{{ verification.evidence|length }} blobs comprobados · ledger con {{ verification.ledger.entries }} entradas · cabeza <code>{{ (verification.ledger.head_hash or '—')[:16] }}…</code></span>
+    {% if verification.errors %}<ul class="seal-errors">{% for e in verification.errors[:5] %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% if verification.warnings %}<ul class="seal-warnings">{% for w in verification.warnings[:5] %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+</div>
+
+<div class="two-col">
+  <section class="sheet" aria-labelledby="tabla-evidencia">
+    <div class="sheet-head">
+      <h2 id="tabla-evidencia">Archivos del caso</h2>
+      <span class="sheet-meta">{{ evidence|length }} evidencia{{ '' if evidence|length == 1 else 's' }}</span>
+    </div>
+    {% if evidence %}
+    <div class="table-wrap">
+      <table class="data-table evidence-table">
+        <thead><tr><th>Archivo / hash</th><th>Fuente</th><th class="num">Tamaño</th><th class="num">Eventos</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for ev in evidence %}
+          {% set vi = verify_map.get(ev.evidence_id) %}
+          <tr>
+            <td>
+              <strong>{{ ev.filename }}</strong>
+              {% if ev.notes %}<p class="cell-note">{{ ev.notes }}</p>{% endif %}
+              <span class="mono-muted">{{ ev.evidence_id }} · {{ ev.sha256 }}</span>
+              <span class="mono-muted">{{ ev.acquired_at|fmt_ts }} · {{ ev.acquired_by }}</span>
+            </td>
+            <td><span class="tag">{{ ev.source_kind }}</span></td>
+            <td class="num">{{ ev.size|human_size }}</td>
+            <td class="num">{{ ev.event_count }}{% if ev.unparsed_count %}<span class="muted"><br>{{ ev.unparsed_count }} sin parsear</span>{% endif %}</td>
+            <td>
+              {% if vi and vi.ok %}
+              <span class="state state-ok">{{ icon("check") }} blob y tamaño OK</span>
+              {% else %}
+              <span class="state state-fail">{{ icon("alert") }} no coincide</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">{{ icon("evidence", "icon icon-lg") }}<h3>Sin evidencia todavía</h3><p>Usa el formulario para ingerir el primer log.</p></div>
+    {% endif %}
+  </section>
+
+  <aside class="sheet sheet-accent" aria-labelledby="subir-evidencia">
+    <div class="sheet-head"><h2 id="subir-evidencia">Ingerir evidencia</h2></div>
+    {% if can_edit %}
+    <form method="post" action="/cases/{{ case.id }}/evidence" enctype="multipart/form-data" class="form-stack sheet-pad">
+      <label class="field">
+        <span>Archivo de log</span>
+        <input type="file" name="file" required>
+      </label>
+      <label class="field">
+        <span>Tipo de fuente</span>
+        <select name="source_kind">
+          <option value="auto">Detectar por nombre</option>
+          {% for k in SOURCE_KINDS %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Notas <small>opcional</small></span>
+        <textarea name="notes" rows="2" maxlength="2000" placeholder="Origen, host, ventana temporal…"></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">{{ icon("upload") }} Ingerir</button>
+      <p class="hint">Si el mismo contenido ya existe en el caso se detecta por sha256 y no se duplica.</p>
+    </form>
+    {% else %}
+    <div class="sheet-pad"><div class="callout callout-info">Tu rol es de solo lectura; no puedes ingerir evidencia.</div></div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

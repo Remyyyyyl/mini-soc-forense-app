@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, sev_chip, status_chip %}
+{% block title %}Hallazgos · {{ case.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases/{{ case.id }}">{{ case.title }}</a><span aria-hidden="true">/</span><span>Hallazgos</span></p>
+    <h1>Hallazgos</h1>
+    <p class="lede">Señales deterministas producidas por reglas versionadas sobre los eventos normalizados. Un hallazgo es un indicio para revisar, no un veredicto.</p>
+  </div>
+</header>
+
+<div class="filter-groups">
+  <div class="filter-row" aria-label="Filtrar por severidad">
+    <span class="filter-label">Severidad</span>
+    <a class="filter-chip {{ 'active' if not severity }}" href="/cases/{{ case.id }}/findings{% if status_filter %}?status={{ status_filter }}{% endif %}">Todas <span>{{ total_all }}</span></a>
+    {% for s in SEV_ORDER %}
+    <a class="filter-chip {{ 'active' if severity == s }}" href="/cases/{{ case.id }}/findings?severity={{ s }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+      {{ SEVERITY_LABELS[s] }} <span>{{ counts_by_sev.get(s, 0) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="filter-row" aria-label="Filtrar por triage">
+    <span class="filter-label">Triage</span>
+    <a class="filter-chip {{ 'active' if not status_filter }}" href="/cases/{{ case.id }}/findings{% if severity %}?severity={{ severity }}{% endif %}">Todos</a>
+    {% for s in TRIAGE_STATUSES %}
+    <a class="filter-chip {{ 'active' if status_filter == s }}" href="/cases/{{ case.id }}/findings?status={{ s }}{% if severity %}&severity={{ severity }}{% endif %}">
+      {{ TRIAGE_LABELS[s] }} <span>{{ counts_by_status.get(s, 0) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<section class="sheet" aria-labelledby="tabla-hallazgos">
+  <div class="sheet-head">
+    <h2 id="tabla-hallazgos">Registro de hallazgos</h2>
+    <span class="sheet-meta">{{ findings|length }} de {{ total_all }}</span>
+  </div>
+  {% if findings %}
+  <div class="table-wrap">
+    <table class="data-table finding-table">
+      <thead>
+        <tr><th>Severidad</th><th>Hallazgo</th><th>Triage</th><th>Primer evento</th><th class="num">Notas</th></tr>
+      </thead>
+      <tbody>
+        {% for f in findings %}
+        <tr>
+          <td>{{ sev_chip(f.severity) }}</td>
+          <td>
+            <a class="finding-title" href="/cases/{{ case.id }}/findings/{{ f.id }}">{{ f.title }}</a>
+            <span class="mono-muted">{{ f.rule_id }}@v{{ f.rule_version }} · {{ f.event_ids|length }} evento{{ '' if f.event_ids|length == 1 else 's' }} · {{ f.id }}</span>
+          </td>
+          <td>{{ status_chip(f.status, f.status_label) }}</td>
+          <td class="nowrap muted">{{ f.first_ts|fmt_ts }}</td>
+          <td class="num">{{ f.notes_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    {{ icon("findings", "icon icon-lg") }}
+    <h3>Sin hallazgos con estos filtros</h3>
+    {% if total_all %}
+    <p>Prueba a quitar algún filtro para ver el resto de hallazgos del caso.</p>
+    <a class="btn btn-secondary" href="/cases/{{ case.id }}/findings">Ver todos</a>
+    {% else %}
+    <p>Las reglas actuales no encontraron indicios en los eventos del caso. Esto no prueba que el sistema esté limpio: revisa la evidencia y el explorador de eventos.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -458,6 +458,7 @@ class IndexDB:
         source: str | None = None,
         action: str | None = None,
         evidence_id: str | None = None,
+        line: int | None = None,
         finding_id: str | None = None,
         limit: int = 100,
         offset: int = 0,
@@ -489,6 +490,9 @@ class IndexDB:
             if evidence_id:
                 where.append("ev.evidence_id = ?")
                 params.append(evidence_id)
+            if line is not None:
+                where.append("ev.line_no = ?")
+                params.append(line)
             if finding_id:
                 frow = conn.execute(
                     "SELECT event_ids FROM findings WHERE case_id = ? AND id = ?",

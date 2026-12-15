@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, sev_chip %}
+{% block title %}Informe · {{ case.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="/cases/{{ case.id }}">{{ case.title }}</a><span aria-hidden="true">/</span><span>Informe</span></p>
+    <h1>Informe del caso</h1>
+    <p class="lede">Genera un informe autocontenido con la evidencia, la verificación de integridad, los hallazgos con sus líneas fuente y las notas. Cada exportación queda registrada en el ledger con su sha256.</p>
+  </div>
+</header>
+
+<div class="report-grid">
+  <div class="col-main">
+    <section class="sheet" aria-labelledby="preview-titulo">
+      <div class="sheet-head">
+        <h2 id="preview-titulo">Vista previa</h2>
+        <span class="sheet-meta">schema {{ core.schema_version }} · {{ core.generated_at|fmt_ts }}</span>
+      </div>
+      <div class="sheet-pad">
+        <dl class="facts">
+          <div><dt>Evidencias</dt><dd>{{ core.summary.evidence_count }}</dd></div>
+          <div><dt>Eventos</dt><dd>{{ core.summary.event_count }}</dd></div>
+          <div><dt>Hallazgos</dt><dd>{{ core.summary.finding_count }}</dd></div>
+          <div><dt>Integridad</dt><dd class="{{ 'ok-text' if core.verification.ok else 'fail-text' }}">{{ 'OK' if core.verification.ok else 'FALLA' }}</dd></div>
+        </dl>
+        <p class="digest-line">SHA-256 del contenido del informe: <code>{{ digest }}</code></p>
+        <p class="muted">La verificación incluida se recalcula al generar el informe y no modifica el ledger hasta que exportas.</p>
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="hallazgos-informe">
+      <div class="sheet-head">
+        <h2 id="hallazgos-informe">Hallazgos incluidos</h2>
+        <a class="sheet-link" href="/cases/{{ case.id }}/findings">Ver detalle interactivo</a>
+      </div>
+      {% if core.findings %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Severidad</th><th>Hallazgo</th><th>Triage</th><th class="num">Eventos</th></tr></thead>
+          <tbody>
+            {% for f in core.findings %}
+            <tr>
+              <td>{{ sev_chip(f.severity) }}</td>
+              <td><strong>{{ f.title }}</strong><span class="mono-muted">{{ f.rule_id }}@v{{ f.rule_version }} · {{ f.id }}</span></td>
+              <td>{{ f.status_label }}</td>
+              <td class="num">{{ f.events|length }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty empty-sm"><p>No hay hallazgos en el informe con el paquete actual.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="col-side">
+    <section class="sheet sheet-accent" aria-labelledby="exportar-titulo">
+      <div class="sheet-head"><h2 id="exportar-titulo">Exportar</h2></div>
+      <div class="sheet-pad form-stack">
+        <p>Elige formato. El archivo se guarda en el almacén del caso y su hash se anota en el ledger como <code>REPORT_EXPORTED</code>.</p>
+        <form method="post" action="/cases/{{ case.id }}/reports/export">
+          <input type="hidden" name="format" value="json">
+          <button class="btn btn-primary btn-block" type="submit" {{ 'disabled' if not can_edit }}>{{ icon("report") }} Descargar JSON</button>
+        </form>
+        <form method="post" action="/cases/{{ case.id }}/reports/export">
+          <input type="hidden" name="format" value="md">
+          <button class="btn btn-secondary btn-block" type="submit" {{ 'disabled' if not can_edit }}>{{ icon("report") }} Descargar Markdown</button>
+        </form>
+        <form method="post" action="/cases/{{ case.id }}/reports/export">
+          <input type="hidden" name="format" value="html">
+          <button class="btn btn-secondary btn-block" type="submit" {{ 'disabled' if not can_edit }}>{{ icon("report") }} Descargar HTML</button>
+        </form>
+        {% if not can_edit %}<p class="hint">Tu rol es de solo lectura; no puedes exportar.</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="exportaciones-titulo">
+      <div class="sheet-head"><h2 id="exportaciones-titulo">Exportaciones registradas</h2></div>
+      {% if exports %}
+      <ol class="run-list">
+        {% for e in exports %}
+        <li class="run-item">
+          <div class="run-head"><strong>{{ e.filename }}</strong><span class="tag">{{ e.format }}</span></div>
+          <span class="meta-line">{{ e.ts|fmt_ts }} · {{ e.actor }} · ledger #{{ e.seq }}</span>
+          <p class="hash-line">sha256 <code>{{ e.sha256 }}</code></p>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="empty empty-sm"><p>Todavía no se ha exportado ningún informe.</p></div>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
