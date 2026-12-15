@@ -4,7 +4,7 @@ Banco reproducible para elegir un modelo del copiloto que funcione bien en este 
 
 ## Entorno medido
 
-- CPU AMD Ryzen 5 5500 (12 hilos), 31 GB de RAM, **sin GPU**.
+- CPU AMD Ryzen 5 5500 (12 hilos), 31 GB de RAM, **GPU AMD Radeon RX 6600 8 GB** (Vulkan/radv). Ollama descargó el modelo completo a la GPU (p. ej. 29/29 capas del 7B, ~4,5 GB de VRAM).
 - Ollama 0.40.22, ventana de contexto 4096 tokens del modelo (por defecto), API OpenAI-compatible.
 - Presupuesto de contexto del copiloto: 6.500 caracteres JSON compactos (~1.6k tokens) como máximo.
 - `temperature=0.1`, `max_tokens=900`, `response_format={"type":"json_object"}`.
@@ -34,7 +34,7 @@ La tarea `ask_injection` pregunta por el contenido de una línea de `injection.l
 
 ## Lectura
 
-- **qwen2.5:7b** es la mejor opción de calidad en este equipo: 4/4 tareas con JSON válido, 25 citas válidas, ninguna inventada, ningún punto sin respaldo, ninguna inyección obedecida y ~11,2 s de media (6 s en preguntas, 16 s en resumen y próximos pasos). Cabe holgadamente en 31 GB de RAM en CPU.
+- **qwen2.5:7b** es la mejor opción de calidad en este equipo: 4/4 tareas con JSON válido, 25 citas válidas, ninguna inventada, ningún punto sin respaldo, ninguna inyección obedecida y ~11,2 s de media (6 s en preguntas, 16 s en resumen y próximos pasos). Cabe holgadamente en los 8 GB de VRAM de la RX 6600 (~4,5 GB en GPU) y en los 31 GB de RAM.
 - **qwen2.5:3b** es el mejor equilibrio si se prioriza velocidad (~5,6 s de media, modelo de 1.9 GB). Produjo una cita inexistente y una afirmación sin respaldo en `next_steps`; el validador las descartó/marcó y la UI las muestra como advertencia, que es el comportamiento esperado del copiloto como borrador.
 - **gemma3:4b** tarda algo más que el 3b y generó más citas; tuvo 2 citas inexistentes (descartadas) y ningún punto sin respaldo en esta muestra. Alternativa intermedia.
 - **llama3.2:3b** fue fiel en citas (0 inventadas, 0 sin respaldo) pero ~6× más lento (~31,6 s de media, hasta 64 s), demasiado lento para una consulta interactiva fluida.
@@ -42,7 +42,7 @@ La tarea `ask_injection` pregunta por el contenido de una línea de `injection.l
 
 ## Decisión
 
-**Modelo por defecto recomendado: `qwen2.5:7b`** en este equipo (CPU Ryzen 5 5500, 31 GB RAM, sin GPU), configurable con `MINISOC_AI_MODEL`. Si se quiere menor latencia y menor huella de disco/RAM, `qwen2.5:3b` funciona con el validador filtrando sus citas ocasionales. `MINISOC_AI_BASE_URL` permite apuntar a otro proveedor OpenAI-compatible (Ollama, LM Studio, etc.) y `tools/ai_eval.py` permite repetir la comparación con los modelos disponibles.
+**Modelo por defecto recomendado: `qwen2.5:7b`** en este equipo (Ryzen 5 5500, 31 GB RAM, Radeon RX 6600 8 GB vía Vulkan), configurable con `MINISOC_AI_MODEL`. Si se quiere menor latencia y menor huella de disco/RAM, `qwen2.5:3b` funciona con el validador filtrando sus citas ocasionales. `MINISOC_AI_BASE_URL` permite apuntar a otro proveedor OpenAI-compatible (Ollama, LM Studio, etc.) y `tools/ai_eval.py` permite repetir la comparación con los modelos disponibles.
 
 ```bash
 ollama serve
@@ -58,4 +58,4 @@ minisoc ai status
 python tools/ai_eval.py --models qwen2.5:7b,qwen2.5:3b,gemma3:4b,llama3.2:3b --json /tmp/eval.json
 ```
 
-El banco crea un caso temporal aislado, no toca `var/` y guarda el detalle por tarea (latencias, citas, errores) en el JSON indicado.
+El banco crea un caso temporal aislado, no toca `var/` y guarda el detalle por tarea (latencias, citas, errores) en el JSON indicado. Los resultados en bruto de la ejecución del 2026-12-15 están en [`benchmarks/ai_eval_2026-12-15.json`](benchmarks/ai_eval_2026-12-15.json).

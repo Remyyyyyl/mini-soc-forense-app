@@ -39,7 +39,7 @@ extract_json() → validación de esquema por tarea → validación de citas
 ai_runs.jsonl + entrada AI_RUN en ledger + vista «Borrador IA» en la UI
 ```
 
-El presupuesto de contexto está pensado para modelos cuantizados pequeños con ventana de 4k tokens en CPU. Si el modelo local tiene más ventana, se puede aumentar en `build_context` sin tocar la validación.
+El presupuesto de contexto está pensado para modelos cuantizados pequeños con ventana de 4k tokens (Ollama usa 4096 por defecto en este equipo aunque el modelo entrene con más). Si el modelo local tiene más ventana, se puede aumentar en `build_context` sin tocar la validación.
 
 ## Validación de la salida
 
@@ -115,7 +115,7 @@ MINISOC_AI_TIMEOUT=120
 
 ## Límites conocidos
 
-- Modelos pequeños en CPU pueden tardar varios segundos por consulta y tienen más riesgo de incumplir el esquema JSON; por eso el validador rechaza o marca la salida y nunca se usa como evidencia.
+- Modelos pequeños pueden tardar varios segundos por consulta y tienen más riesgo de incumplir el esquema JSON; por eso el validador rechaza o marca la salida y nunca se usa como evidencia.
 - El contexto es una selección determinista, no una búsqueda semántica con embeddings; preguntas muy amplias pueden dejar fuera eventos no recuperados por FTS5.
 - El resumen y los próximos pasos son un borrador editable para el analista: no se incorporan automáticamente al informe como hallazgos.
 - No hay evaluación de calidad semántica automática de las respuestas; el banco mide cumplimiento de esquema, citas, latencia e inyección.

@@ -167,7 +167,7 @@ minisoc ai summary "$CID"
 minisoc ai ask "$CID" "¿Qué hizo alice entre las 10:20 y las 10:30?"
 ```
 
-La selección de modelo se hizo con un banco reproducible sobre este equipo (CPU, sin GPU): ver [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) y [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md). Para reevaluar:
+La selección de modelo se hizo con un banco reproducible sobre este equipo (Ryzen 5 5500, 31 GB RAM, GPU AMD Radeon RX 6600 8 GB vía Vulkan): ver [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) y [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md). Para reevaluar:
 
 ```bash
 python tools/ai_eval.py --models qwen2.5:7b,qwen2.5:3b,gemma3:4b,llama3.2:3b --json /tmp/eval.json
