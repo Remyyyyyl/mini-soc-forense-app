@@ -1,0 +1,185 @@
+# Paquete de reglas deterministas de Mini-SOC Forense.
+# Cada regla está versionada: cambiar su lógica o su coincidencia exige subir `version`.
+version: 1
+rules:
+  - id: credential-access
+    version: 1
+    type: event
+    severity: critical
+    title: Acceso a credenciales o claves sensibles
+    description: Uso de comandos o accesos a archivos de credenciales, claves SSH o configuración de sudoers.
+    explanation: >-
+      Se observó una referencia directa a archivos de credenciales o claves privadas
+      (shadow, gshadow, sudoers, claves SSH). Es un indicio de acceso a secretos que
+      requiere revisar el contexto del usuario y los eventos vecinos.
+    match:
+      any_of:
+        - target_re: '(?i)(/etc/(shadow|gshadow|sudoers)|/root/\.ssh|/etc/ssh/ssh_host|id_(rsa|ed25519|ecdsa))'
+        - command_re: '(?i)(/etc/(shadow|gshadow|sudoers)|/root/\.ssh|/etc/ssh/ssh_host|id_(rsa|ed25519|ecdsa))'
+
+  - id: sensitive-data-access
+    version: 1
+    type: event
+    severity: medium
+    title: Acceso a datos sensibles del sistema o usuarios
+    description: Referencia a /etc/passwd, directorios de usuarios, web o bases de datos.
+    explanation: >-
+      El evento toca rutas que suelen contener datos de interés para exfiltración
+      (passwd, directorios personales, /var/www, bases de datos o respaldos).
+    match:
+      any_of:
+        - target_re: '(?i)(/etc/(passwd|group)|/home/[A-Za-z0-9._-]+|/var/www|/var/lib/mysql|/var/backups)'
+        - command_re: '(?i)(/etc/(passwd|group)|/home/[A-Za-z0-9._-]+|/var/www|/var/lib/mysql|/var/backups)'
+
+  - id: archive-staging
+    version: 1
+    type: event
+    severity: high
+    title: Preparación de archivo comprimido
+    description: Uso de herramientas de compresión o empaquetado que pueden agrupar datos para extraerlos.
+    explanation: >-
+      Se detectó el uso de tar, zip, gzip u otra herramienta de empaquetado.
+      Por sí solo no prueba exfiltración, pero es un paso habitual al reunir datos.
+    match:
+      any_of:
+        - command_re: '(?i)\b(tar|zip|gzip|bzip2|xz|7z|rar)\b'
+        - sources: [audit]
+          attrs_re:
+            comm: '^(tar|zip|gzip|bzip2|xz|7z)$'
+
+  - id: network-exfil-tool
+    version: 1
+    type: event
+    severity: high
+    title: Uso de herramienta de transferencia o conexión de red
+    description: Invocación de scp, rsync, nc, curl, wget o conexión de red marcada como exfiltración.
+    explanation: >-
+      El evento muestra una herramienta capaz de enviar datos fuera del host o una
+      conexión de red asociada a una clave de auditoría de exfiltración.
+    match:
+      any_of:
+        - command_re: '(?i)\b(scp|rsync|ncat|netcat|nc|sftp|curl|wget)\b'
+        - sources: [audit]
+          attrs_re:
+            comm: '^(scp|rsync|ncat|netcat|nc|sftp|curl|wget)$'
+        - sources: [audit]
+          actions: [audit_connect, audit_sendto]
+          attrs_re:
+            key: '(?i)(exfil|network)'
+
+  - id: exfil-chain
+    version: 1
+    type: sequence
+    severity: critical
+    title: Secuencia compatible con exfiltración de datos
+    description: Acceso a datos sensibles, empaquetado y transferencia por red en una ventana temporal corta.
+    explanation: >-
+      El mismo usuario accedió a datos sensibles, preparó un archivo comprimido y usó
+      una herramienta o conexión de red en menos de 30 minutos entre pasos. La
+      combinación es un indicio fuerte de exfiltración; debe verificarse el contenido
+      y el destino.
+    group_by: user
+    window_seconds: 1800
+    steps:
+      - name: acceso a datos sensibles
+        match:
+          any_of:
+            - target_re: '(?i)(/etc/(passwd|shadow|gshadow)|/home/[A-Za-z0-9._-]+|/var/www|/var/lib/mysql|/var/backups)'
+            - command_re: '(?i)(/etc/(passwd|shadow|gshadow)|/home/[A-Za-z0-9._-]+|/var/www|/var/lib/mysql|/var/backups)'
+      - name: empaquetado
+        match:
+          any_of:
+            - command_re: '(?i)\b(tar|zip|gzip|7z|rar)\b'
+            - sources: [audit]
+              attrs_re:
+                comm: '^(tar|zip|gzip|7z)$'
+      - name: transferencia por red
+        match:
+          any_of:
+            - command_re: '(?i)\b(scp|rsync|ncat|netcat|nc|sftp|curl|wget)\b'
+            - sources: [audit]
+              attrs_re:
+                comm: '^(scp|rsync|ncat|netcat|nc|sftp|curl|wget)$'
+            - sources: [audit]
+              actions: [audit_connect, audit_sendto]
+
+  - id: ssh-bruteforce
+    version: 1
+    type: threshold
+    severity: high
+    title: Múltiples fallos de autenticación SSH desde la misma IP
+    description: Tres o más fallos o usuarios inválidos desde una misma IP en dos minutos.
+    explanation: >-
+      Se agruparon al menos tres intentos fallidos de autenticación SSH desde la misma
+      dirección de origen en un intervalo corto. Sugiere fuerza bruta o sondeo.
+    group_by: attrs.source_ip
+    window_seconds: 120
+    count: 3
+    match:
+      actions: [ssh_failed, ssh_invalid_user]
+
+  - id: ssh-success-after-failures
+    version: 1
+    type: sequence
+    severity: critical
+    title: Acceso SSH exitoso tras múltiples fallos desde la misma IP
+    description: Dos fallos seguidos de un inicio de sesión aceptado desde la misma IP.
+    explanation: >-
+      La misma IP acumuló dos fallos de autenticación y después consiguió un acceso
+      SSH aceptado en menos de diez minutos. Puede indicar credenciales comprometidas.
+    group_by: attrs.source_ip
+    window_seconds: 600
+    steps:
+      - name: primer fallo
+        match:
+          actions: [ssh_failed, ssh_invalid_user]
+      - name: segundo fallo
+        match:
+          actions: [ssh_failed, ssh_invalid_user]
+      - name: acceso aceptado
+        match:
+          actions: [ssh_accepted]
+
+  - id: destructive-command
+    version: 1
+    type: event
+    severity: high
+    title: Comando destructivo o de borrado masivo
+    description: Uso de rm recursivo forzado, mkfs, dd sobre dispositivos, shred o wipefs.
+    explanation: >-
+      El comando ejecutado puede destruir datos o borrar rastros. Debe revisarse si
+      fue autorizado y qué ocurrió antes y después.
+    match:
+      command_re: '(?i)(\brm\s+-[a-z]*r[a-z]*f|\brm\s+-[a-z]*f[a-z]*r|\bmkfs(\.\w+)?\b|\bdd\s+if=.*\bof=/dev/|\bshred\b|\bwipefs\b)'
+
+  - id: mass-deletion
+    version: 1
+    type: threshold
+    severity: high
+    title: Borrado masivo de archivos en poco tiempo
+    description: Tres o más llamadas de borrado (unlink) del mismo usuario en dos minutos.
+    explanation: >-
+      Se registraron al menos tres eliminaciones de archivos por el mismo usuario en
+      una ventana corta, lo que puede indicar limpieza de huellas o destrucción de datos.
+    group_by: user
+    window_seconds: 120
+    count: 3
+    match:
+      actions: [audit_unlink, audit_unlinkat]
+
+  - id: permission-weakening
+    version: 1
+    type: event
+    severity: high
+    title: Permisos peligrosamente abiertos
+    description: Cambio de permisos a 777, 666 o equivalente sobre archivos o directorios.
+    explanation: >-
+      El comando otorga permisos de escritura o ejecución a todos los usuarios. Puede
+      ser una debilidad introducida deliberadamente o una mala práctica que facilita
+      el acceso no autorizado.
+    match:
+      any_of:
+        - command_re: '(?i)\bchmod\s+(-[A-Za-z]+\s+)*(777|666|a\+rwx|o\+w)\b'
+        - sources: [audit]
+          attrs_re:
+            key: '(?i)perm(ission)?_change'

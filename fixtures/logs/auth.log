@@ -1,0 +1,6 @@
+Dec  1 10:15:22 web01 sshd[1234]: Invalid user attacker from 203.0.113.45 port 52341
+Dec  1 10:15:25 web01 sshd[1235]: Failed password for invalid user attacker from 203.0.113.45 port 52342 ssh2
+Dec  1 10:15:40 web01 sshd[1236]: Failed password for root from 203.0.113.45 port 52351 ssh2
+Dec  1 10:17:12 web01 sshd[2001]: Accepted publickey for root from 203.0.113.45 port 53120 ssh2: RSA SHA256:abc123
+Dec  1 10:17:13 web01 sshd[2001]: pam_unix(sshd:session): session opened for user root(uid=0) by (uid=0)
+Dec  1 10:31:00 web01 sshd[2040]: Failed password for deploy from 198.51.100.77 port 44112 ssh2

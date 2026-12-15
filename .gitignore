@@ -1,0 +1,35 @@
+# Entorno y dependencias
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Secretos y configuración local
+.env
+.env.*
+var/
+*.key
+
+# Datos de casos y evidencia (nunca versionar)
+cases/
+*.db
+*.sqlite
+*.sqlite3
+
+# Herramientas de diseño
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/live/
+.impeccable/config.local.json
+.impeccable/build/
+
+# Editores / sistema
+.idea/
+.vscode/
+.DS_Store

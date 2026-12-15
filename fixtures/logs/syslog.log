@@ -1,0 +1,4 @@
+Dec  1 11:00:00 web01 CRON[9001]: (root) CMD (/usr/local/bin/backup.sh)
+Dec  1 11:05:00 web01 kernel: [12345.678] EXT4-fs (sda1): mounted filesystem with ordered data mode
+Dec  1 11:10:00 web01 systemd[1]: Started Cleanup of Temporary Directories.
+Dec  1 11:12:00 web01 sshd[9100]: Failed password for deploy from 198.51.100.77 port 40000 ssh2

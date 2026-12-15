@@ -1,0 +1,3 @@
+{"__REALTIME_TIMESTAMP":"1796121600000000","_HOSTNAME":"web01","SYSLOG_IDENTIFIER":"sshd","_PID":"2100","MESSAGE":"Accepted password for deploy from 198.51.100.9 port 55000 ssh2","_SYSTEMD_UNIT":"ssh.service","PRIORITY":"6"}
+{"__REALTIME_TIMESTAMP":"1796121660000000","_HOSTNAME":"web01","SYSLOG_IDENTIFIER":"sudo","_PID":"2110","MESSAGE":"alice : TTY=pts/3 ; PWD=/var/www ; USER=root ; COMMAND=/usr/bin/rsync -a /var/www/ /tmp/copy/","_SYSTEMD_UNIT":"sudo.service","PRIORITY":"5"}
+{"__REALTIME_TIMESTAMP":"1796121670000000","_HOSTNAME":"web01","SYSLOG_IDENTIFIER":"systemd","_PID":"1","MESSAGE":"Started Daily apt download activities.","_SYSTEMD_UNIT":"apt-daily.timer","PRIORITY":"6"}
