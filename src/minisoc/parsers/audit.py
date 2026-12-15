@@ -108,8 +108,7 @@ def _parse_kv(text: str) -> dict[str, str]:
 def _parse_line(text: str) -> tuple[dict[str, str] | None, str | None]:
     if "type=" not in text or "msg=" not in text:
         return None, "Registro auditd sin type/msg"
-    key_part = text.split(":", 1)[0]
-    fields = _parse_kv(key_part) if False else _parse_kv(text)
+    fields = _parse_kv(text)
     if "type" not in fields:
         return None, "Registro auditd sin type"
     return fields, None

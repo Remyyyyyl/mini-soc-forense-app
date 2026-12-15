@@ -47,5 +47,5 @@ Español; sin CDNs; cookie HttpOnly; sin emojis; escapar todo contenido de logs;
 - Yellow wayfinding: declined (wayfinding metaphor would fight dense data).
 - Labanotation: declined (too abstract for rapid triage; borrowed vertical time reading into the strata strip).
 - Streaming catalog wall: declined (poster-wall salience is wrong for evidence).
-- Wouw Crouwel grid specimen: declined (poster typography would fight readability; raised the visible structural grid for data and tabular numerals).
+- Wim Crouwel grid specimen: declined (poster typography would fight readability; raised the visible structural grid for data and tabular numerals).
 - Emigre bitmap specimen: declined (low-res aesthetic hurts log legibility).

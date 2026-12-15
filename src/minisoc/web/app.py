@@ -686,17 +686,17 @@ def create_app(settings: Settings | None = None, ai_provider_factory: Any = None
             record = enrich_ai_record(case_id, record)
         except AIServiceError as exc:
             error = str(exc)
+        runs = [enrich_ai_record(case_id, r) if r.get("ok") else r for r in store.read_ai_runs(case_id, limit=12)]
         if request.headers.get("hx-request"):
             return render(
                 request,
-                "_ai_result.html",
+                "_ai_response.html",
                 case=case,
                 ai_record=record,
                 ai_error=error,
+                runs=runs,
                 can_edit=True,
-                standalone=True,
             )
-        runs = [enrich_ai_record(case_id, r) if r.get("ok") else r for r in store.read_ai_runs(case_id, limit=12)]
         return render(
             request,
             "ai.html",

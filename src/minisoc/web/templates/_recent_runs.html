@@ -1,0 +1,26 @@
+{% set kind_labels = {'summary': 'Resumen', 'ask': 'Pregunta', 'next_steps': 'Próximos pasos'} %}
+{% if runs %}
+<ol class="run-list">
+  {% for run in runs %}
+  <li class="run-item">
+    <div class="run-head">
+      <strong>{{ kind_labels.get(run.kind, run.kind) }}</strong>
+      <span class="state {{ 'state-ok' if run.ok else 'state-fail' }}">{{ 'ok' if run.ok else 'error' }}</span>
+    </div>
+    <span class="meta-line">{{ run.ts|fmt_ts }} · {{ run.actor }} · {{ run.model }} · {{ run.duration_ms }} ms</span>
+    {% if run.question %}<p class="run-question">“{{ run.question }}”</p>{% endif %}
+    {% if not run.ok %}<p class="run-error">{{ run.error }}</p>{% endif %}
+    {% if run.ok %}
+    <details class="run-details">
+      <summary>Ver borrador</summary>
+      {% set ai_record = run %}
+      {% set ai_error = None %}
+      <div class="run-draft">{% include "_ai_result.html" %}</div>
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<div class="empty empty-sm"><p>Aún no hay consultas al copiloto en este caso.</p></div>
+{% endif %}

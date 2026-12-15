@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T17:30:00Z",
+  "title": "Design System: Mini-SOC Forense",
+  "extensions": {
+    "colorMeta": {
+      "slate-rail": { "role": "primary", "displayName": "Pizarra de rail", "canonical": "#172420" },
+      "stone-paper": { "role": "neutral", "displayName": "Papel calcáreo", "canonical": "#e8ebe4" },
+      "stratum-critical": { "role": "semantic-critical", "displayName": "Óxido crítico", "canonical": "#a33a22" },
+      "stratum-high": { "role": "semantic-high", "displayName": "Ocre alto", "canonical": "#b36d18" },
+      "stratum-medium": { "role": "semantic-medium", "displayName": "Verde azulado medio", "canonical": "#2c6b63" },
+      "stratum-low": { "role": "semantic-low", "displayName": "Musgo bajo", "canonical": "#5c7a58" },
+      "reference-blue": { "role": "accent", "displayName": "Azul de referencia", "canonical": "#1d587a" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Bitter", "purpose": "Títulos de página, sección y cifras." },
+      "body": { "displayName": "Atkinson Hyperlegible", "purpose": "Texto de interfaz y lectura." },
+      "data": { "displayName": "Mono del sistema", "purpose": "Líneas de log, hashes, offsets y tiempos." }
+    },
+    "shadows": [
+      { "name": "sheet", "value": "0 1px 2px rgba(19, 32, 28, 0.06), 0 14px 30px -26px rgba(19, 32, 28, 0.45)", "purpose": "Hojas y bloques abiertos." }
+    ],
+    "motion": [
+      { "name": "strata-reveal", "value": "0.75s cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Revelado del perfil estratigráfico al cargar el caso." },
+      { "name": "state-hover", "value": "0.15s ease", "purpose": "Cambios de color en botones, enlaces y filas." }
+    ],
+    "breakpoints": [
+      { "name": "rail-collapse", "value": "980px" },
+      { "name": "mobile-stack", "value": "680px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de una vista o formulario.",
+      "html": "<button class=\"btn btn-primary\">Verificar integridad</button>",
+      "css": ".btn{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:3px;border:1px solid transparent;font:700 .9rem 'Atkinson Hyperlegible',sans-serif;cursor:pointer}.btn-primary{background:#13201c;color:#f5f6f1;border-color:#13201c}.btn-primary:hover{background:#23352e;color:#fff}.btn:focus-visible{outline:2px solid #1d587a;outline-offset:2px}"
+    },
+    {
+      "name": "Integrity Seal",
+      "kind": "custom",
+      "description": "Banda de estado de verificación de integridad.",
+      "html": "<div class=\"seal seal-ok\"><span class=\"seal-body\"><strong>Integridad verificada</strong><span>5 evidencias · ledger con 7 entradas</span></span></div>",
+      "css": ".seal{display:flex;gap:12px;padding:11px 14px;margin-bottom:16px;border:1px solid #a7bfa5;border-radius:4px;background:#eef3ea}.seal-ok .seal-body strong{color:#355338;font-family:Bitter,serif}"
+    },
+    {
+      "name": "Severity Chip",
+      "kind": "chip",
+      "description": "Etiqueta de severidad de un hallazgo.",
+      "html": "<span class=\"sev sev-critical\">Crítico</span>",
+      "css": ".sev{display:inline-block;font:700 .72rem 'Atkinson Hyperlegible',sans-serif;letter-spacing:.03em;padding:2px 7px;border-radius:2px;white-space:nowrap}.sev-critical{background:#a33a22;color:#fff8f4}.sev-high{background:#f2e2c7;color:#754207;border:1px solid #d9b784}"
+    },
+    {
+      "name": "Strata Profile",
+      "kind": "custom",
+      "description": "Perfil estratigráfico del caso: columnas de eventos por severidad máxima citada.",
+      "html": "<svg class=\"strata-svg\" viewBox=\"0 0 720 132\"><rect class=\"stratum-critical\" x=\"0\" y=\"22\" width=\"12\" height=\"110\"></rect></svg>",
+      "css": ".strata-svg{display:block;width:100%;height:132px;border:1px solid #c4cbc0;border-bottom:none;animation:strata-reveal .75s cubic-bezier(.16,1,.3,1) both}.stratum-critical{fill:#a33a22}.stratum-high{fill:#b36d18}.stratum-medium{fill:#2c6b63}.stratum-low{fill:#5c7a58}.stratum-neutral{fill:#b9c2b8}@keyframes strata-reveal{from{clip-path:inset(100% 0 0 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}"
+    },
+    {
+      "name": "Draft AI Citation",
+      "kind": "custom",
+      "description": "Chip de cita validada de una salida de copiloto.",
+      "html": "<a class=\"cite\" href=\"/cases/case-1234/findings/f-abc\"><span class=\"cite-kind\">hallazgo</span><span class=\"cite-id\">f-abc</span></a>",
+      "css": ".cite{display:inline-flex;border:1px solid #a9c0cd;border-radius:2px;overflow:hidden;text-decoration:none;font-size:.72rem;background:#eef4f7;color:#173f57}.cite-kind{padding:1px 5px;background:#d5e4eb;font-weight:700}.cite-id{padding:1px 5px;font-family:ui-monospace,monospace;font-size:.69rem}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El perfil estratigráfico",
+    "overview": "La interfaz trata un expediente forense como una columna de terreno: los eventos son capas, los hallazgos son estratos con profundidad temporal y origen, y cada afirmación se ancla a una línea y un hash.",
+    "keyCharacteristics": [
+      "Rail lateral de pizarra profunda; papel calcáreo frío como superficie de trabajo.",
+      "Estratos semánticos de severidad: óxido, ocre, verde azulado, musgo y gris piedra.",
+      "Bitter para títulos y cifras; Atkinson Hyperlegible para la interfaz; mono solo para logs, hashes y offsets.",
+      "Filetes finos, sombras bajas y densidad de tabla; sin adornos decorativos."
+    ],
+    "rules": [
+      { "name": "La Regla del Estrato", "body": "El color de severidad se usa para capas del perfil, chips, bandas de cadena y estados; nunca como decoración de fondo.", "section": "colors" }
+    ],
+    "dos": [
+      "Do usar el perfil estratigráfico y la cadena de evidencia como gestos propios de la aplicación.",
+      "Do mostrar siempre la línea cruda, el hash y el offset junto a cualquier hallazgo.",
+      "Do etiquetar toda salida de IA como borrador y validar sus citas contra el índice."
+    ],
+    "donts": [
+      "Don't usar emojis como iconos ni glifos Unicode en lugar de SVG.",
+      "Don't introducir CDNs, fuentes remotas ni scripts inline en la interfaz.",
+      "Don't convertir el rail o las tablas en una estética de terminal."
+    ]
+  }
+}

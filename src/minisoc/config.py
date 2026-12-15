@@ -34,7 +34,7 @@ class Settings:
     data_dir: Path
     secret_key: str
     ai_base_url: str = "http://127.0.0.1:11434"
-    ai_model: str = "qwen2.5:3b-instruct"
+    ai_model: str = "qwen2.5:7b"
     ai_enabled: bool = True
     ai_timeout: float = 120.0
     session_hours: int = 12
@@ -79,7 +79,7 @@ def load_settings(data_dir: str | Path | None = None) -> Settings:
     resolved = Path(raw_dir).expanduser().resolve()
     resolved.mkdir(parents=True, exist_ok=True)
     secret = os.environ.get("MINISOC_SECRET_KEY") or _ensure_secret(resolved)
-    model = os.environ.get("MINISOC_AI_MODEL") or "qwen2.5:3b-instruct"
+    model = os.environ.get("MINISOC_AI_MODEL") or "qwen2.5:7b"
     base_url = (os.environ.get("MINISOC_AI_BASE_URL") or "http://127.0.0.1:11434").rstrip("/")
     timeout = float(os.environ.get("MINISOC_AI_TIMEOUT") or "120")
     session_hours = int(os.environ.get("MINISOC_SESSION_HOURS") or "12")
