@@ -23,13 +23,8 @@ cases/
 *.sqlite
 *.sqlite3
 
-# Herramientas de diseño
-.impeccable/review/
-.impeccable/mocks/
-.impeccable/live/
-.impeccable/questions/
-.impeccable/config.local.json
-.impeccable/build/
+# Herramientas internas de diseño
+.impeccable/
 
 # Editores / sistema
 .idea/

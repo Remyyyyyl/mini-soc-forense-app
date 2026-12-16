@@ -1,10 +1,26 @@
 # Mini-SOC Forense
 
+[![CI](https://github.com/Remyyyyyl/mini-soc-forense-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Remyyyyyl/mini-soc-forense-app/actions/workflows/ci.yml)
+
 **Expediente forense local para logs Linux.** Preserva la evidencia con integridad verificable, normaliza cada evento con trazabilidad hasta la línea y el byte originales, señala posibles indicios de exfiltración con reglas deterministas y suma un copiloto de IA local que redacta borradores con citas validadas, sin decidir hallazgos.
 
 > Herramienta de apoyo al análisis. No es un SOC en tiempo real, no sustituye al perito y no se presenta como certificación ISO: el mapeo de prácticas está en [`docs/ISO_27037_ALIGNMENT.md`](docs/ISO_27037_ALIGNMENT.md).
 
+**Contenido:** [Capturas](#capturas) · [Qué hace](#qué-hace) · [Inicio rápido](#inicio-rápido) · [CLI](#cli) · [Arquitectura](#arquitectura-en-dos-capas) · [Reglas](#reglas-deterministas) · [Copiloto IA](#copiloto-ia-local) · [Configuración](#configuración) · [Tests](#tests-y-calidad) · [Estructura](#estructura) · [Limitaciones](#limitaciones-conocidas) · [Licencia](#licencia)
+
 ---
+
+## Capturas
+
+Interfaz web con los datos sintéticos de demostración:
+
+| Panel del caso | Eventos normalizados |
+|---|---|
+| ![Panel del caso](docs/screenshots/dashboard.png) | ![Eventos normalizados](docs/screenshots/events.png) |
+
+| Hallazgos | Copiloto IA local |
+|---|---|
+| ![Hallazgos](docs/screenshots/findings.png) | ![Copiloto IA local](docs/screenshots/copiloto.png) |
 
 ## Qué hace
 
@@ -31,7 +47,7 @@ El tipo se puede forzar al ingerir con `--kind auth|sudo|audit|journald|syslog`.
 
 ## Inicio rápido
 
-Requisitos: Python 3.11+ (probado en 3.15) y SQLite con FTS5 (incluido en Python).
+Requisitos: Python 3.11+ (probado en 3.15; CI sobre 3.11 y 3.12) y SQLite con FTS5 (incluido en Python). Todo el flujo funciona **sin IA**; el copiloto con Ollama es opcional (ver [Copiloto IA local](#copiloto-ia-local)).
 
 ```bash
 python3 -m venv .venv
@@ -61,6 +77,8 @@ minisoc web
 ```
 
 Los archivos de `fixtures/logs/` son **sintéticos** y sirven para demo y tests. `injection.log` contiene una línea con instrucciones maliciosas para probar la resistencia del copiloto.
+
+Si `minisoc` no se encuentra, activa el entorno (`source .venv/bin/activate`). El puerto de la web se cambia con `minisoc web --port 8080`, y los datos viven en `var/` (configurable con `MINISOC_DATA_DIR`). Si el copiloto aparece como no disponible, el resto de la aplicación sigue funcionando; revisa `minisoc ai status` y la sección siguiente.
 
 ### Flujo web
 
@@ -148,29 +166,31 @@ La IA no parsea logs, no calcula riesgo, no crea hallazgos ni escribe en el ledg
 
 Cada cita se valida contra el índice: las inexistentes se descartan y se listan; las afirmaciones sin cita válida se marcan como «Sin cita válida». Cada ejecución guarda modelo, huella del prompt, hash del contexto, respuesta cruda, duración y citas en `ai_runs.jsonl` y deja una entrada `AI_RUN` en el ledger. El texto de los logs se trata como **dato no confiable** frente a prompt injection y aun así la salida es siempre un borrador editable, nunca evidencia.
 
-La app funciona con el copiloto desactivado o sin conexión. Configuración (`.env` o variables de entorno):
+La app funciona con el copiloto desactivado o sin conexión. Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve; el probado es **Ollama**:
 
-```bash
-MINISOC_AI_ENABLED=1
-MINISOC_AI_BASE_URL=http://127.0.0.1:11434
-MINISOC_AI_MODEL=qwen2.5:7b
-MINISOC_AI_TIMEOUT=120
-```
+1. Instala Ollama desde <https://ollama.com/download> (Linux, macOS o Windows). En Arch/Omarchy puedes usar el paquete con backend Vulkan: `sudo pacman -S ollama-vulkan` (recomendado para GPUs AMD que no están en ROCm oficial).
+2. Arranca el servidor si no está ya activo (`ollama serve`) y descarga un modelo:
+   ```bash
+   ollama pull qwen2.5:7b   # ~4,7 GB; pensado para GPU con ~6 GB de VRAM
+   # sin GPU dedicada o con poca VRAM: ollama pull qwen2.5:3b  (~1,9 GB)
+   ```
+3. Configura `.env` (copia `.env.example`) o exporta las variables:
+   ```bash
+   MINISOC_AI_ENABLED=1
+   MINISOC_AI_BASE_URL=http://127.0.0.1:11434
+   MINISOC_AI_MODEL=qwen2.5:7b
+   MINISOC_AI_TIMEOUT=120
+   ```
+4. Compruébalo:
+   ```bash
+   minisoc ai status
+   minisoc ai summary "$CID"
+   minisoc ai ask "$CID" "¿Qué hizo alice entre las 10:20 y las 10:30?"
+   ```
 
-Con **Ollama** (API compatible con OpenAI en `/v1/chat/completions`). En Arch/Omarchy se instala el paquete con backend Vulkan (la RX 6600 `gfx1032` no está en ROCm oficial); el arranque es manual, sin autostart:
+`qwen2.5:7b` es la opción recomendada en el equipo de referencia; `qwen2.5:3b` es más rápido (~5,6 s de media frente a ~11,2 s) y, como modelos pequeños, puede inventar alguna cita ocasional que el validador descarta. El mismo Ollama sirve para uso general en terminal (`ollama run qwen2.5:7b "pregunta"`) y expone una API OpenAI-compatible en `http://127.0.0.1:11434/v1` para cualquier cliente. Si usas otro servidor que requiera clave, define `MINISOC_AI_API_KEY`.
 
-```bash
-sudo pacman -S ollama-vulkan
-ollama serve          # en otra terminal, solo cuando se necesite
-ollama pull qwen2.5:7b
-minisoc ai status
-minisoc ai summary "$CID"
-minisoc ai ask "$CID" "¿Qué hizo alice entre las 10:20 y las 10:30?"
-```
-
-El mismo Ollama sirve para uso general en terminal (`ollama run qwen2.5:7b "pregunta"`) y expone una API OpenAI-compatible en `http://127.0.0.1:11434/v1` para cualquier cliente.
-
-La selección de modelo se hizo con un banco reproducible sobre este equipo (Ryzen 5 5500, 31 GB RAM, GPU AMD Radeon RX 6600 8 GB vía Vulkan): ver [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) y [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md). Para reevaluar:
+La selección de modelo se hizo con un banco reproducible sobre el equipo de referencia (Ryzen 5 5500, 31 GB RAM, GPU AMD Radeon RX 6600 8 GB vía Vulkan): ver [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) y [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md). Para reevaluar:
 
 ```bash
 python tools/ai_eval.py --models qwen2.5:7b,qwen2.5:3b,gemma3:4b,llama3.2:3b --json /tmp/eval.json
@@ -196,9 +216,11 @@ Copia `.env.example` a `.env`. Variables principales:
 ## Tests y calidad
 
 ```bash
-pytest -q          # 36+ tests: store, ledger, parsers, reglas, auth, reportes, IA, web
+pytest -q          # 38 tests: store, ledger, parsers, reglas, auth, reportes, IA, web
 ruff check src tests
 ```
+
+El repositorio incluye CI con GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) que ejecuta `ruff` y `pytest` en Python 3.11 y 3.12.
 
 - **Unitarios**: hashing de contraseñas, sesiones, parsers por fuente, deduplicación, validación de citas de IA.
 - **Integridad**: tests que manipulan blobs, ledger y `case.json` y comprueban que `verify` falla.
@@ -222,12 +244,15 @@ src/minisoc/
 fixtures/logs/          # logs sintéticos (incluye injection.log)
 tools/ai_eval.py        # banco de evaluación de modelos locales
 tests/                  # pytest
-docs/                   # arquitectura, reglas, IA, benchmark, ISO
+docs/                   # arquitectura, reglas, IA, benchmark, ISO, capturas
+.github/workflows/      # CI (ruff + pytest en Python 3.11 y 3.12)
 PRODUCT.md, DESIGN.md   # producto y sistema visual
+LICENSE, THIRD_PARTY_NOTICES.md
 ```
 
 ## Limitaciones conocidas
 
+- La aplicación web está pensada para uso local (`127.0.0.1`); no la expongas directamente a Internet sin proxy inverso, TLS y controles adicionales.
 - Autenticación local sin registro público, sin recuperación de contraseña ni rate limiting; la protección CSRF se apoya en cookie `SameSite=Lax` y comprobación de `Origin`.
 - SQLite es mono-equipo y no apto para acceso concurrente intenso; el ledger usa bloqueo de archivo para append.
 - En syslog RFC 3164 sin año, el año se infiere a partir de la fecha de ingesta (se documenta en `attrs.ts_year_inferred`); la zona horaria del log se asume UTC salvo que el formato traiga offset.
@@ -243,3 +268,7 @@ PRODUCT.md, DESIGN.md   # producto y sistema visual
 - [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) — evaluación de modelos locales en este equipo.
 - [`docs/ISO_27037_ALIGNMENT.md`](docs/ISO_27037_ALIGNMENT.md) — mapeo honesto de prácticas.
 - [`PRODUCT.md`](PRODUCT.md) y [`DESIGN.md`](DESIGN.md) — verdad de producto y sistema visual.
+
+## Licencia
+
+Código bajo licencia [MIT](LICENSE). Las fuentes incluidas (Atkinson Hyperlegible y Bitter, SIL OFL 1.1) y HTMX 2.0.4 (0BSD) conservan sus licencias; ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Los logs de `fixtures/logs/` son sintéticos y no contienen datos reales.

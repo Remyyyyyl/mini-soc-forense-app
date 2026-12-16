@@ -91,7 +91,7 @@ El ledger registra `AI_RUN` con `run_id`, `kind`, `model`, `ok`, `output_sha256`
 
 ## Configuración y proveedor
 
-Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve. El probado es **Ollama**. En Arch/Omarchy se instala el backend Vulkan (la RX 6600 `gfx1032` no está en la lista oficial de ROCm) y se arranca manualmente cuando se necesita, sin habilitar el servicio systemd:
+Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve. El probado es **Ollama** (instalación para cualquier SO en <https://ollama.com/download>). En Arch/Omarchy se puede usar el paquete con backend Vulkan (la RX 6600 `gfx1032` no está en la lista oficial de ROCm) y arrancarlo manualmente cuando se necesita, sin habilitar el servicio systemd:
 
 ```bash
 sudo pacman -S ollama-vulkan
