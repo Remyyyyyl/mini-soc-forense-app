@@ -414,7 +414,10 @@ def run_ai_task(
     store.get_case(case_id)
     context_bundle = build_context(index, case_id, question if kind == "ask" else None)
     provider = provider or OpenAICompatibleProvider(
-        settings.ai_base_url, settings.ai_model, settings.ai_timeout
+        settings.ai_base_url,
+        settings.ai_model,
+        settings.ai_timeout,
+        api_key=settings.ai_api_key,
     )
     model = getattr(provider, "model", settings.ai_model)
     base_url = getattr(provider, "base_url", settings.ai_base_url)
@@ -500,7 +503,10 @@ def ai_status(settings: Settings) -> dict[str, Any]:
             "detail": "El copiloto IA está desactivado en la configuración",
         }
     provider = OpenAICompatibleProvider(
-        settings.ai_base_url, settings.ai_model, timeout=min(settings.ai_timeout, 2.0)
+        settings.ai_base_url,
+        settings.ai_model,
+        timeout=min(settings.ai_timeout, 2.0),
+        api_key=settings.ai_api_key,
     )
     available = provider.health()
     return {

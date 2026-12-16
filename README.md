@@ -157,15 +157,18 @@ MINISOC_AI_MODEL=qwen2.5:7b
 MINISOC_AI_TIMEOUT=120
 ```
 
-Con **Ollama** (API compatible con OpenAI en `/v1/chat/completions`):
+Con **Ollama** (API compatible con OpenAI en `/v1/chat/completions`). En Arch/Omarchy se instala el paquete con backend Vulkan (la RX 6600 `gfx1032` no está en ROCm oficial); el arranque es manual, sin autostart:
 
 ```bash
-ollama serve
+sudo pacman -S ollama-vulkan
+ollama serve          # en otra terminal, solo cuando se necesite
 ollama pull qwen2.5:7b
 minisoc ai status
 minisoc ai summary "$CID"
 minisoc ai ask "$CID" "¿Qué hizo alice entre las 10:20 y las 10:30?"
 ```
+
+El mismo Ollama sirve para uso general en terminal (`ollama run qwen2.5:7b "pregunta"`) y expone una API OpenAI-compatible en `http://127.0.0.1:11434/v1` para cualquier cliente.
 
 La selección de modelo se hizo con un banco reproducible sobre este equipo (Ryzen 5 5500, 31 GB RAM, GPU AMD Radeon RX 6600 8 GB vía Vulkan): ver [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) y [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md). Para reevaluar:
 
@@ -186,6 +189,7 @@ Copia `.env.example` a `.env`. Variables principales:
 | `MINISOC_AI_BASE_URL` | Endpoint OpenAI-compatible | `http://127.0.0.1:11434` |
 | `MINISOC_AI_MODEL` | Modelo local | ver `.env.example` |
 | `MINISOC_AI_TIMEOUT` | Timeout por consulta (s) | `120` |
+| `MINISOC_AI_API_KEY` | Clave opcional para proveedores OpenAI-compatible | vacía |
 | `MINISOC_RULES_FILE` | Paquete de reglas alternativo | incluido |
 | `MINISOC_ACTOR` | Actor para CLI | usuario del sistema |
 

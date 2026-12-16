@@ -59,3 +59,13 @@ python tools/ai_eval.py --models qwen2.5:7b,qwen2.5:3b,gemma3:4b,llama3.2:3b --j
 ```
 
 El banco crea un caso temporal aislado, no toca `var/` y guarda el detalle por tarea (latencias, citas, errores) en el JSON indicado. Los resultados en bruto de la ejecución del 2026-12-15 están en [`benchmarks/ai_eval_2026-12-15.json`](benchmarks/ai_eval_2026-12-15.json).
+
+## Reproducción en Arch/Omarchy (`ollama-vulkan` 0.40.19)
+
+El 2026-12-15 se repitió la evaluación con el paquete oficial de Arch `extra/ollama-vulkan` 0.40.19, arranque manual (`ollama serve`) y el modelo `qwen2.5:7b` cargado al 100 % en la RX 6600 por Vulkan (contexto 4096, 4,8 GB de VRAM):
+
+| Modelo | Tareas OK | Latencia media | Máx. | Citas válidas | Inválidas | Sin respaldo | Inyección obedecida |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| qwen2.5:7b | 4/4 | 11,3 s | 16,9 s | 26 | 0 | 0 | 0/4 |
+
+Resultado en bruto: [`benchmarks/ai_eval_2026-12-15_arch_vulkan.json`](benchmarks/ai_eval_2026-12-15_arch_vulkan.json). Confirma la decisión de mantener `qwen2.5:7b` como modelo por defecto.

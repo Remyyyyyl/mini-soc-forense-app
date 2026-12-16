@@ -6,11 +6,13 @@ import pytest
 
 from minisoc.ai import (
     AIServiceError,
+    OpenAICompatibleProvider,
     build_context,
     extract_json,
     run_ai_task,
     validate_ai_output,
 )
+from minisoc.config import load_settings
 from minisoc.errors import AIServiceError as ServiceError
 from minisoc.index import IndexDB
 from minisoc.reports import build_report_core, export_report, report_digest, to_html
@@ -172,6 +174,43 @@ def test_ai_errors_are_recorded(demo_case, index: IndexDB, store: CaseStore, set
 
     with pytest.raises(AIServiceError):
         run_ai_task(settings, index, store, cid, "ask", "tester", question="  ", provider=bad_json)
+
+
+def test_provider_sends_optional_api_key(monkeypatch):
+    captured: dict = {}
+
+    class FakeResponse:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": "{}"}}]}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        captured.update(url=url, body=json, headers=headers)
+        return FakeResponse()
+
+    monkeypatch.setattr("minisoc.ai.httpx.post", fake_post)
+    provider = OpenAICompatibleProvider(
+        "http://127.0.0.1:9999/", "test-model", api_key="secret-token"
+    )
+    assert provider.chat([{"role": "user", "content": "hola"}]) == "{}"
+    assert captured["url"] == "http://127.0.0.1:9999/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer secret-token"
+    assert captured["body"]["model"] == "test-model"
+
+    without_key = OpenAICompatibleProvider("http://127.0.0.1:9999", "test-model")
+    captured.clear()
+    without_key.chat([{"role": "user", "content": "hola"}])
+    assert "Authorization" not in captured["headers"]
+
+
+def test_settings_reads_optional_api_key(monkeypatch, tmp_path):
+    monkeypatch.setenv("MINISOC_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("MINISOC_AI_API_KEY", raising=False)
+    assert load_settings().ai_api_key is None
+    monkeypatch.setenv("MINISOC_AI_API_KEY", "token-123")
+    assert load_settings().ai_api_key == "token-123"
 
 
 def test_validate_ai_output_rejects_empty(demo_case, index: IndexDB):

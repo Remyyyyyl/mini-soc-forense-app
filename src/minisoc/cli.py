@@ -256,6 +256,7 @@ def cmd_ai(args: argparse.Namespace) -> int:
             args.base_url or settings.ai_base_url,
             args.model or settings.ai_model,
             settings.ai_timeout,
+            api_key=settings.ai_api_key,
         )
     record = run_ai_task(
         settings, index, store, args.case_id, kind, _actor(args), question=question, provider=provider

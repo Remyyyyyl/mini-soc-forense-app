@@ -13,6 +13,7 @@ dist/
 # Secretos y configuración local
 .env
 .env.*
+!.env.example
 var/
 *.key
 

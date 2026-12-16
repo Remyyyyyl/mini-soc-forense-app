@@ -37,6 +37,7 @@ class Settings:
     ai_model: str = "qwen2.5:7b"
     ai_enabled: bool = True
     ai_timeout: float = 120.0
+    ai_api_key: str | None = None
     session_hours: int = 12
     rules_file: Path | None = None
 
@@ -84,6 +85,7 @@ def load_settings(data_dir: str | Path | None = None) -> Settings:
     timeout = float(os.environ.get("MINISOC_AI_TIMEOUT") or "120")
     session_hours = int(os.environ.get("MINISOC_SESSION_HOURS") or "12")
     rules_file = os.environ.get("MINISOC_RULES_FILE")
+    api_key = (os.environ.get("MINISOC_AI_API_KEY") or "").strip() or None
     settings = Settings(
         data_dir=resolved,
         secret_key=secret,
@@ -91,6 +93,7 @@ def load_settings(data_dir: str | Path | None = None) -> Settings:
         ai_model=model,
         ai_enabled=_as_bool(os.environ.get("MINISOC_AI_ENABLED"), True),
         ai_timeout=timeout,
+        ai_api_key=api_key,
         session_hours=session_hours,
         rules_file=Path(rules_file).expanduser().resolve() if rules_file else None,
     )

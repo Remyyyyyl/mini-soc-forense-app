@@ -91,12 +91,16 @@ El ledger registra `AI_RUN` con `run_id`, `kind`, `model`, `ok`, `output_sha256`
 
 ## Configuración y proveedor
 
-Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve. El probado es **Ollama**:
+Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve. El probado es **Ollama**. En Arch/Omarchy se instala el backend Vulkan (la RX 6600 `gfx1032` no está en la lista oficial de ROCm) y se arranca manualmente cuando se necesita, sin habilitar el servicio systemd:
 
 ```bash
-ollama serve
+sudo pacman -S ollama-vulkan
+ollama serve          # en otra terminal, cuando se necesite
 ollama pull qwen2.5:7b
+ollama run qwen2.5:7b "pregunta general"   # uso general en terminal
 ```
+
+El endpoint OpenAI-compatible queda en `http://127.0.0.1:11434/v1` para mini-soc y cualquier otro cliente.
 
 Variables:
 
@@ -105,6 +109,7 @@ MINISOC_AI_ENABLED=1
 MINISOC_AI_BASE_URL=http://127.0.0.1:11434
 MINISOC_AI_MODEL=qwen2.5:7b
 MINISOC_AI_TIMEOUT=120
+# MINISOC_AI_API_KEY=   # solo si el proveedor exige clave
 ```
 
 `qwen2.5:7b` es el modelo recomendado en este equipo por fidelidad de citas; `qwen2.5:3b` es la alternativa rápida (~5,6 s de media frente a ~11,2 s) con alguna cita inventada ocasional que el validador descarta. Ver el benchmark.
