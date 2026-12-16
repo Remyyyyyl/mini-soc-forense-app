@@ -1,6 +1,6 @@
 # Arquitectura
 
-Mini-SOC Forense separa **la verdad** (archivos inmutables y ledger append-only), el **índice derivado** (SQLite + FTS5) y la **capa de presentación** (CLI y web comparten servicio). El copiloto IA está aislado del camino crítico.
+Mini-SOC Forense separa los datos de custodia (archivos inmutables y ledger append-only), el índice derivado (SQLite + FTS5) y la capa de presentación (CLI y web comparten servicio). El copiloto IA está aislado del camino crítico.
 
 ## Capas
 
@@ -13,7 +13,7 @@ Web ─┤   parsers (5 fuentes) ─► index (SQLite/FTS5)
      └─► ai (proyección acotada + citas validadas + ai_runs)
 ```
 
-### 1. Verdad en disco
+### 1. Datos en disco
 
 `var/cases/<case_id>/`:
 
@@ -67,7 +67,7 @@ El resultado incluye `ok`, `errors`, `warnings`, detalle por evidencia y cabeza 
 - Inyección de prompt en logs: el copiloto trata el contenido como dato no confiable, valida citas contra el índice y su salida nunca modifica hallazgos ni ledger de custodia.
 - XSS en la UI: autoescape de Jinja2 en todo contenido de logs/notas; CSP sin scripts inline ni orígenes externos.
 
-**No cubierto (honestidad)**
+**No cubierto**
 
 - Un atacante con control total y simultáneo del directorio del caso puede reescribir blobs y recalcular todo el ledger (`prev_hash` y `hash`) porque no hay anclaje externo. Mitigación recomendada: sellar externamente la cabeza del ledger o los hashes de informes exportados (timestamping, firma con clave fuera del equipo, copia WORM).
 - No hay protección a nivel de sistema operativo contra escritura en disco más allá de `chmod 0444` de los blobs; un usuario con permisos de propietario puede cambiarla.

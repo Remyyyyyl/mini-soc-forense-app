@@ -1,6 +1,6 @@
 # Alineación con prácticas de ISO/IEC 27037
 
-Este documento mapea de forma **honesta** qué prácticas de la guía ISO/IEC 27037:2012 (identificación, recolección, adquisición y preservación de evidencia digital) están implementadas en Mini-SOC Forense, cómo se comprueban y qué queda fuera. **No constituye una certificación, auditoría ni dictamen de cumplimiento normativo.**
+Este documento relaciona las prácticas de la guía ISO/IEC 27037:2012 (identificación, recolección, adquisición y preservación de evidencia digital) con lo que implementa Mini-SOC Forense, cómo se comprueba cada una y qué queda fuera. **No es una certificación, auditoría ni dictamen de cumplimiento normativo.**
 
 El alcance es la evidencia en forma de archivos de log Linux tratada localmente con fines de análisis post-mortem.
 
@@ -16,7 +16,7 @@ El alcance es la evidencia en forma de archivos de log Linux tratada localmente 
 | Validar antes de procesar | La sincronización indexa solo evidencia registrada en el ledger; `verify` valida la cadena y los blobs; los parsers conservan líneas no reconocidas como eventos sin parsear en lugar de descartarlas | `verify --record`, estados de integridad en la UI, tests de manipulación | Las reglas pueden ejecutarse sobre un caso aunque `verify` no se haya lanzado en la misma sesión; el sello de integridad de la UI es una comprobación en vivo, no un precondition bloqueante para analizar, porque el análisis es derivado y revisable |
 | Documentar y poder reproducir | Informes JSON/Markdown/HTML autocontenidos con evidencia, verificación, hallazgos, eventos citados y notas; cada exportación se registra con su sha256; reglas versionadas y hash del paquete; procedencia de IA en `ai_runs.jsonl` | `minisoc report`, `GET /cases/{id}/reports`, `AI_RUN` y `REPORT_EXPORTED` en el ledger | No genera un paquete de adquisición firmado ni formularios normalizados de cadena de custodia; los informes HTML/Markdown no son editables con control de versiones documental |
 
-## Lo que deliberadamente no se afirma
+## Lo que no se afirma
 
 - No se afirma «cumplimiento estricto», «certificación» ni «admisibilidad legal» de la evidencia o de los informes.
 - No se simula una cadena de custodia física ni se cubren dispositivos, discos, memoria o redes en vivo.
@@ -24,7 +24,7 @@ El alcance es la evidencia en forma de archivos de log Linux tratada localmente 
 - La IA local no se presenta como perito ni como fuente de verdad; su salida es un borrador con citas validadas.
 - La verificación detecta manipulación parcial/local, no reescrituras completas por un atacante con control total del host y del almacenamiento (ver modelo de amenazas en `docs/ARCHITECTURE.md`).
 
-## Mejoras razonables para acercarse más
+## Mejoras posibles
 
 1. Anclar periódicamente la cabeza del ledger y los hashes de informes en un medio externo (timestamping RFC 3161, firma con clave en HSM/token o copia WORM).
 2. Registrar también accesos de lectura y exportaciones fallidas en un registro de auditoría separado.

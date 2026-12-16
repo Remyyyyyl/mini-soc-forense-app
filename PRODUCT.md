@@ -20,7 +20,7 @@ Convertir evidencia de logs en un expediente verificable: preservar los archivos
 
 ## Positioning
 
-La IA no es la autoridad: el núcleo determinista produce eventos, reglas y hallazgos reproducibles; la IA local solo redacta y responde como copiloto con citas validadas contra el expediente. La verdad vive en blobs content-addressed y un ledger append-only encadenado por hash, no en una base de datos mutable.
+El núcleo determinista produce eventos, reglas y hallazgos reproducibles; la IA local solo redacta y responde como copiloto con citas validadas contra el expediente, sin autoridad sobre los hallazgos. Los datos de custodia son blobs content-addressed y un ledger append-only encadenado por hash; la base de datos es un índice que se puede reconstruir.
 
 ## Operating Context
 
@@ -48,8 +48,8 @@ Fixtures sintéticos de logs para demostración y pruebas; no hay datos reales n
 
 ## Product Principles
 
-1. La evidencia manda: la base de datos es un índice reconstruible.
+1. Los datos de custodia están en disco; la base de datos es un índice reconstruible.
 2. Determinismo antes que IA: parsers y reglas explícitos, versionados y probados.
 3. Todo hallazgo cita su fuente exacta (evidencia, línea, offset, hash).
 4. La IA redacta borradores con citas verificadas, nunca dicta veredictos.
-5. Honestidad técnica: lo que no está demostrado o verificado no se afirma.
+5. Lo que no está demostrado o verificado no se afirma.

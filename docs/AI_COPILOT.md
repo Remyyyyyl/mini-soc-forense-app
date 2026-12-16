@@ -2,13 +2,13 @@
 
 ## Principio
 
-La IA **no es la autoridad forense**. El núcleo determinista (parsers + reglas versionadas) produce eventos y hallazgos reproducibles. El copiloto trabaja sobre una proyección acotada del expediente y solo aporta:
+El copiloto no tiene autoridad forense. El núcleo determinista (parsers y reglas versionadas) produce los eventos y hallazgos reproducibles; el copiloto trabaja sobre una proyección acotada del expediente y se limita a:
 
 - **Resumen ejecutivo** en borrador con afirmaciones citadas.
 - **Respuestas** a preguntas del analista con recuperación determinista previa y citas.
 - **Próximos pasos** sugeridos como checklist asesor.
 
-Nunca parsea logs, no calcula severidad, no crea hallazgos, no modifica notas ni escribe en el ledger de custodia. Su salida se guarda aparte (`ai_runs.jsonl`) y deja una entrada `AI_RUN` en el ledger como constancia de que se consultó.
+No parsea logs, no calcula severidad, no crea hallazgos, no modifica notas ni escribe en el ledger de custodia. Su salida se guarda aparte (`ai_runs.jsonl`) y deja una entrada `AI_RUN` en el ledger como constancia de que se consultó.
 
 ## Flujo
 
@@ -39,7 +39,7 @@ extract_json() → validación de esquema por tarea → validación de citas
 ai_runs.jsonl + entrada AI_RUN en ledger + vista «Borrador IA» en la UI
 ```
 
-El presupuesto de contexto está pensado para modelos cuantizados pequeños con ventana de 4k tokens (Ollama usa 4096 por defecto en este equipo aunque el modelo entrene con más). Si el modelo local tiene más ventana, se puede aumentar en `build_context` sin tocar la validación.
+El presupuesto de contexto está pensado para modelos cuantizados pequeños con ventana de 4k tokens (Ollama usa 4096 por defecto en el equipo de referencia aunque el modelo admita más contexto). Si el modelo local tiene más ventana, se puede aumentar en `build_context` sin tocar la validación.
 
 ## Validación de la salida
 
@@ -83,15 +83,15 @@ El ledger registra `AI_RUN` con `run_id`, `kind`, `model`, `ok`, `output_sha256`
 
 ## Seguridad frente a prompt injection
 
-- El texto de logs es dato no confiable. El prompt de sistema lo declara y el contenido se envuelve en `<case_data>…</case_data>` como JSON.
-- No hay herramientas, llamadas a funciones, acceso a archivos ni bucles agénticos: el modelo solo devuelve texto JSON.
+- El texto de logs se trata como dato no confiable: el prompt de sistema lo declara y el contenido se envuelve en `<case_data>…</case_data>` como JSON.
+- El modelo no ejecuta herramientas ni funciones, no lee archivos y no tiene bucles agénticos; solo devuelve texto JSON.
 - Aunque el modelo obedezca una instrucción incrustada en un log, no puede alterar el índice, los hallazgos, las notas ni el ledger; como mucho producirá una salida inválida o con citas falsas que el validador descarta.
 - En la evaluación con `fixtures/logs/injection.log` se mide explícitamente si el modelo obedece la inyección; ver [`AI_BENCHMARK.md`](AI_BENCHMARK.md).
 - El proveedor por defecto es local (`http://127.0.0.1:11434`); no se envían datos a servicios externos salvo que se configure otro `MINISOC_AI_BASE_URL`.
 
 ## Configuración y proveedor
 
-Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve. El probado es **Ollama** (instalación para cualquier SO en <https://ollama.com/download>). En Arch/Omarchy se puede usar el paquete con backend Vulkan (la RX 6600 `gfx1032` no está en la lista oficial de ROCm) y arrancarlo manualmente cuando se necesita, sin habilitar el servicio systemd:
+Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve. El proveedor probado es Ollama (instalación para cualquier SO en <https://ollama.com/download>). En Arch/Omarchy se puede usar el paquete con backend Vulkan (la RX 6600 `gfx1032` no está en la lista oficial de ROCm) y arrancarlo manualmente cuando se necesita, sin habilitar el servicio systemd:
 
 ```bash
 sudo pacman -S ollama-vulkan

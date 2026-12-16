@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Remyyyyyl/mini-soc-forense-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Remyyyyyl/mini-soc-forense-app/actions/workflows/ci.yml)
 
-**Expediente forense local para logs Linux.** Preserva la evidencia con integridad verificable, normaliza cada evento con trazabilidad hasta la línea y el byte originales, señala posibles indicios de exfiltración con reglas deterministas y suma un copiloto de IA local que redacta borradores con citas validadas, sin decidir hallazgos.
+**Expediente forense local para logs Linux.** Conserva la evidencia con integridad verificable y normaliza cada evento con trazabilidad hasta la línea y el byte originales. Aplica reglas deterministas para señalar posibles indicios de exfiltración y añade un copiloto de IA local, opcional, que redacta borradores con citas validadas sin decidir hallazgos.
 
 > Herramienta de apoyo al análisis. No es un SOC en tiempo real, no sustituye al perito y no se presenta como certificación ISO: el mapeo de prácticas está en [`docs/ISO_27037_ALIGNMENT.md`](docs/ISO_27037_ALIGNMENT.md).
 
@@ -24,14 +24,15 @@ Interfaz web con los datos sintéticos de demostración:
 
 ## Qué hace
 
-- **Preserva** cada archivo como blob content-addressed por `sha256`, en solo lectura, y registra cada acción en un `ledger.jsonl` append-only encadenado por hash.
-- **Verifica** desde cero: recalcula el hash de cada blob, el tamaño y toda la cadena del ledger; detecta manipulación de la evidencia, de `case.json` o de las entradas del ledger.
-- **Normaliza** logs Linux por línea y conserva siempre la línea cruda, `line_no`, `offset` en bytes y `sha256` de la línea. Las líneas no reconocidas se guardan como eventos sin parsear.
-- **Analiza** con reglas YAML versionadas y deterministas: hallazgos con severidad, explicación, eventos citados e ID estable. Sin LLM en el camino crítico.
-- **Triagea y anota**: estados (`Nuevo`, `En revisión`, `Confirmado`, `Falso positivo`) y notas append-only registradas en el ledger con autor y timestamp.
-- **Informa**: exporta JSON, Markdown y HTML autocontenidos; cada exportación se registra en el ledger con el `sha256` del archivo.
-- **Copia el análisis**: un copiloto de IA local (opcional) resume, responde preguntas y propone próximos pasos; cada cita se valida contra eventos y hallazgos reales, las citas inventadas se descartan y la salida se marca siempre como borrador.
-- **Web + CLI** comparten la misma capa de servicio. Autenticación local sencilla con sesión por cookie `HttpOnly` y roles `admin`, `analyst`, `viewer`.
+Cada archivo ingerido se guarda como blob content-addressed por `sha256`, en solo lectura. Todas las acciones quedan en un `ledger.jsonl` append-only encadenado por hash. `verify` recalcula desde cero el hash de cada blob, su tamaño y toda la cadena del ledger, y detecta manipulación de la evidencia, de `case.json` o de las entradas del ledger.
+
+Los logs Linux se normalizan línea por línea conservando la línea cruda, `line_no`, `offset` en bytes y `sha256` de la línea; las líneas no reconocidas se guardan como eventos sin parsear. Sobre esos eventos trabajan reglas YAML versionadas y deterministas que generan hallazgos con severidad, explicación, eventos citados e ID estable. El camino crítico no usa LLM.
+
+Los hallazgos se revisan con estados (`Nuevo`, `En revisión`, `Confirmado`, `Falso positivo`) y notas append-only que guardan autor y timestamp en el ledger. Los informes se exportan en JSON, Markdown y HTML autocontenidos, y cada exportación se registra en el ledger con el `sha256` del archivo.
+
+El copiloto de IA local es opcional: resume el análisis, responde preguntas y propone próximos pasos. Las citas se validan contra eventos y hallazgos reales; las inventadas se descartan y la salida siempre se marca como borrador.
+
+La web y la CLI comparten la misma capa de servicio. La autenticación es local, con sesión por cookie `HttpOnly` y roles `admin`, `analyst` y `viewer`.
 
 ## Fuentes soportadas
 
@@ -78,17 +79,17 @@ minisoc web
 
 Los archivos de `fixtures/logs/` son **sintéticos** y sirven para demo y tests. `injection.log` contiene una línea con instrucciones maliciosas para probar la resistencia del copiloto.
 
-Si `minisoc` no se encuentra, activa el entorno (`source .venv/bin/activate`). El puerto de la web se cambia con `minisoc web --port 8080`, y los datos viven en `var/` (configurable con `MINISOC_DATA_DIR`). Si el copiloto aparece como no disponible, el resto de la aplicación sigue funcionando; revisa `minisoc ai status` y la sección siguiente.
+Si `minisoc` no se encuentra, activa el entorno (`source .venv/bin/activate`). El puerto de la web se cambia con `minisoc web --port 8080`, y los datos se guardan en `var/` (configurable con `MINISOC_DATA_DIR`). Si el copiloto aparece como no disponible, el resto de la aplicación sigue funcionando; revisa `minisoc ai status` y la sección siguiente.
 
 ### Flujo web
 
-- **Casos**: registro de casos y creación.
-- **Panel del caso**: perfil estratigráfico de eventos, sello de integridad, hallazgos prioritarios, evidencia y actividad reciente.
-- **Evidencia**: subida de logs, hashes, estado por blob y verificación global.
-- **Eventos**: búsqueda FTS5 y filtros por usuario, fuente, acción, evidencia o línea; cada evento expande su línea cruda, procedencia y campos extraídos.
-- **Hallazgos**: filtros por severidad y triage; detalle con la evidencia que lo sustenta, notas y cambio de estado.
-- **Copiloto IA**: resumen, preguntas y próximos pasos; historial de ejecuciones y estado del proveedor local.
-- **Informe**: vista previa, descarga JSON/Markdown/HTML e historial de exportaciones.
+- Casos: listado y creación de casos.
+- Panel del caso: perfil estratigráfico de eventos, sello de integridad, hallazgos prioritarios, evidencia y actividad reciente.
+- Evidencia: subida de logs, hashes, estado por blob y verificación global.
+- Eventos: búsqueda FTS5 y filtros por usuario, fuente, acción, evidencia o línea; cada evento muestra su línea cruda, procedencia y campos extraídos.
+- Hallazgos: filtros por severidad y triage; detalle con la evidencia que lo sustenta, notas y cambio de estado.
+- Copiloto IA: resumen, preguntas y próximos pasos; historial de ejecuciones y estado del proveedor local.
+- Informe: vista previa, descarga JSON/Markdown/HTML e historial de exportaciones.
 
 ## CLI
 
@@ -115,7 +116,7 @@ minisoc web [--host 127.0.0.1] [--port 8000]
 
 ## Arquitectura en dos capas
 
-**La verdad vive en disco** (`var/cases/<case_id>/`):
+**Los datos de custodia están en disco** (`var/cases/<case_id>/`):
 
 ```text
 case.json          metadatos del caso (contrastados con CASE_CREATED en verify)
@@ -158,13 +159,13 @@ Los hallazgos son **indicios para revisar**, no veredictos. Cada regla tiene `ve
 
 ## Copiloto IA local
 
-La IA no parsea logs, no calcula riesgo, no crea hallazgos ni escribe en el ledger de custodia. Recibe una proyección acotada del expediente y devuelve JSON con tres tareas posibles:
+El copiloto no parsea logs, no calcula riesgo ni crea hallazgos, y tampoco escribe en el ledger de custodia. Recibe una proyección acotada del expediente y devuelve JSON con tres tareas posibles:
 
 1. **Resumen ejecutivo** con afirmaciones citadas (`finding:…`, `event:<evidence_id>:<line_no>`).
 2. **Preguntas sobre el caso** con recuperación determinista previa (búsqueda FTS5 + eventos ligados a hallazgos) y citas.
 3. **Próximos pasos** sugeridos como checklist asesor.
 
-Cada cita se valida contra el índice: las inexistentes se descartan y se listan; las afirmaciones sin cita válida se marcan como «Sin cita válida». Cada ejecución guarda modelo, huella del prompt, hash del contexto, respuesta cruda, duración y citas en `ai_runs.jsonl` y deja una entrada `AI_RUN` en el ledger. El texto de los logs se trata como **dato no confiable** frente a prompt injection y aun así la salida es siempre un borrador editable, nunca evidencia.
+Cada cita se valida contra el índice: las inexistentes se descartan y se listan, y las afirmaciones sin cita válida se marcan como «Sin cita válida». Cada ejecución guarda modelo, huella del prompt, hash del contexto, respuesta cruda, duración y citas en `ai_runs.jsonl`, y deja una entrada `AI_RUN` en el ledger. El texto de los logs se trata como **dato no confiable** frente a prompt injection. La salida es siempre un borrador editable, nunca evidencia.
 
 La app funciona con el copiloto desactivado o sin conexión. Cualquier servidor compatible con `/v1/chat/completions` y `response_format: {"type": "json_object"}` sirve; el probado es **Ollama**:
 
@@ -262,12 +263,12 @@ LICENSE, THIRD_PARTY_NOTICES.md
 
 ## Documentación
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — capas, ledger, índice, modelo de amenazas.
-- [`docs/RULES.md`](docs/RULES.md) — reglas incluidas y cómo escribir nuevas.
-- [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md) — diseño del copiloto, validación de citas y seguridad.
-- [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md) — evaluación de modelos locales en este equipo.
-- [`docs/ISO_27037_ALIGNMENT.md`](docs/ISO_27037_ALIGNMENT.md) — mapeo honesto de prácticas.
-- [`PRODUCT.md`](PRODUCT.md) y [`DESIGN.md`](DESIGN.md) — verdad de producto y sistema visual.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): capas, ledger, índice y modelo de amenazas.
+- [`docs/RULES.md`](docs/RULES.md): reglas incluidas y cómo escribir nuevas.
+- [`docs/AI_COPILOT.md`](docs/AI_COPILOT.md): diseño del copiloto, validación de citas y seguridad.
+- [`docs/AI_BENCHMARK.md`](docs/AI_BENCHMARK.md): evaluación de modelos locales en el equipo de referencia.
+- [`docs/ISO_27037_ALIGNMENT.md`](docs/ISO_27037_ALIGNMENT.md): mapeo de prácticas.
+- [`PRODUCT.md`](PRODUCT.md) y [`DESIGN.md`](DESIGN.md): producto y sistema visual.
 
 ## Licencia
 
